@@ -1,0 +1,29 @@
+/* 설정 탭 위쪽의 탭 세 개(보기 설정 · 툴바 · 색) */
+.editor-plus-tabs {
+	display: flex;
+	gap: 4px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	margin-bottom: 16px;
+}
+
+.editor-plus-tab {
+	background: transparent;
+	box-shadow: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	padding: 6px 14px;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.editor-plus-tab:hover {
+	color: var(--text-normal);
+	background: transparent;
+}
+
+.editor-plus-tab.is-active {
+	color: var(--text-normal);
+	border-bottom-color: var(--interactive-accent);
+	font-weight: var(--font-semibold);
+}

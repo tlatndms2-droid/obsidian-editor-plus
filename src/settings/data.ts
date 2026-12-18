@@ -1,0 +1,91 @@
+import { debounce } from "obsidian";
+
+type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface ViewSettings {
+	// 값이 없으면 테마 기본값을 그대로 쓴다.
+	font?: string;
+	weight?: number;
+	letterSpacing?: number;
+	emphasisScale?: number;
+	lineHeight?: number;
+	paragraphGap?: number;
+	indent?: number;
+	firstLineIndent?: number;
+	headings?: { [h in HeadingLevel]?: { size?: number; top?: number; bottom?: number } };
+	list?: { itemGap?: number; nestGap?: number; indentWidth?: number };
+	quote?: { padding?: number; gap?: number };
+	layout?: { width?: number; top?: number; bottom?: number };
+	openSections: string[];
+	previewText: string;
+}
+
+export type ToolItem =
+	| { type: "command"; commandId: string; icon?: string; name?: string }
+	| { type: "separator" }
+	| { type: "group"; icon: string; name: string; items: ToolItem[] };
+
+export interface ColorEntry {
+	id: string;
+	name: string;
+	hex: string;
+}
+
+export interface Settings {
+	view: ViewSettings;
+	toolbars: { top: ToolItem[]; drag: ToolItem[] };
+	colors: ColorEntry[];
+	lastColor: { fg: string; hl: string };
+}
+
+// UI 디자인 문서 07쪽의 기본 6색.
+export const DEFAULT_COLORS: ColorEntry[] = [
+	{ id: "red", name: "빨강", hex: "#e03131" },
+	{ id: "orange", name: "주황", hex: "#f08c00" },
+	{ id: "yellow", name: "노랑", hex: "#f5d33b" },
+	{ id: "green", name: "초록", hex: "#2f9e44" },
+	{ id: "blue", name: "파랑", hex: "#1c7ed6" },
+	{ id: "purple", name: "보라", hex: "#7048e8" },
+];
+
+export function createDefaultSettings(): Settings {
+	return {
+		view: {
+			openSections: ["text", "paragraph"],
+			previewText: "다음 주 일정을 먼저 정리하고, 마감일은 따로 표시한다.",
+		},
+		// 툴바 기본 구성은 2단계(toolbar/model.ts)에서 채운다.
+		toolbars: { top: [], drag: [] },
+		colors: DEFAULT_COLORS.map((c) => ({ ...c })),
+		lastColor: { fg: "red", hl: "yellow" },
+	};
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// 저장된 값이 있는 칸은 그 값을, 없는 칸은 기본값을 쓴다. 배열은 통째로 바꾼다.
+export function mergeWithDefaults<T>(defaults: T, saved: unknown): T {
+	if (!isPlainObject(defaults) || !isPlainObject(saved)) {
+		return (saved === undefined ? defaults : saved) as T;
+	}
+	const result: Record<string, unknown> = { ...defaults };
+	for (const [key, value] of Object.entries(saved)) {
+		result[key] = mergeWithDefaults((defaults as Record<string, unknown>)[key], value);
+	}
+	return result as T;
+}
+
+// 슬라이더를 끄는 동안 매번 쓰지 않고, 손을 뗀 뒤 한 번만 저장한다.
+export const SAVE_DELAY_MS = 500;
+
+export function createSaveRequester(save: () => Promise<void>): () => void {
+	return debounce(
+		() => {
+			save().catch((error) => console.error("editor-plus: 설정 저장 실패", error));
+		},
+		SAVE_DELAY_MS,
+		true,
+	);
+}
