@@ -4,6 +4,9 @@ import { EditorPlusSettingTab, SettingTabId } from "./settings/SettingTab";
 import { applyViewVars, clearViewVars } from "./view/cssVars";
 import type { ToolbarId } from "./toolbar/model";
 import { outlinerExtension } from "./tools/outliner";
+import { registerAlign } from "./tools/align";
+import { registerListCycle } from "./tools/listCycle";
+import { registerNumberStyle } from "./tools/numberStyle";
 
 export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
@@ -47,6 +50,10 @@ export default class EditorPlusPlugin extends Plugin {
 			name: "툴바 설정 열기",
 			callback: () => this.openSettings("toolbar"),
 		});
+
+		registerAlign(this);
+		registerNumberStyle(this);
+		registerListCycle(this);
 	}
 
 	onunload(): void {
