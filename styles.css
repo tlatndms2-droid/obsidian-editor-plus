@@ -33,6 +33,11 @@
 /* ───── 보기 설정: body 클래스가 있을 때만 테마 값을 덮어쓴다 (view/cssVars.ts) ───── */
 /* 편집기(라이브 프리뷰·소스)는 .markdown-source-view .cm-*, 읽기 모드와 설정 미리보기는 .markdown-rendered */
 
+body.ep-font-weight .markdown-source-view.mod-cm6 .cm-content,
+body.ep-font-weight .markdown-rendered {
+	font-weight: var(--ep-font-weight);
+}
+
 body.ep-letter-spacing .markdown-source-view.mod-cm6 .cm-content,
 body.ep-letter-spacing .markdown-rendered {
 	letter-spacing: var(--ep-letter-spacing);

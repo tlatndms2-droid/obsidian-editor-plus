@@ -17,7 +17,8 @@ const HEADING_LEVELS = [1, 2, 3, 4, 5, 6];
 
 export const CSS_VAR_RULES: CssVarRule[] = [
 	{ path: "font", cssVar: "--font-text", unit: "", format: (v) => `"${String(v).replace(/"/g, "")}"` },
-	{ path: "weight", cssVar: "--font-weight", unit: "" },
+	// Obsidian 1.15 본문은 --font-weight를 읽지 않아서 직접 넣는다.
+	{ path: "weight", cssVar: "--ep-font-weight", unit: "", flag: "ep-font-weight" },
 	{ path: "letterSpacing", cssVar: "--ep-letter-spacing", unit: "em", flag: "ep-letter-spacing" },
 	{ path: "emphasisScale", cssVar: "--ep-emphasis-scale", unit: "em", flag: "ep-emphasis-scale" },
 	{ path: "lineHeight", cssVar: "--line-height-normal", unit: "" },
