@@ -68,7 +68,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 // 저장된 값이 있는 칸은 그 값을, 없는 칸은 기본값을 쓴다. 배열은 통째로 바꾼다.
 export function mergeWithDefaults<T>(defaults: T, saved: unknown): T {
 	if (!isPlainObject(defaults) || !isPlainObject(saved)) {
-		return (saved === undefined ? defaults : saved) as T;
+		// data.json이 없으면 loadData()가 null을 돌려준다.
+		return (saved === undefined || saved === null ? defaults : saved) as T;
 	}
 	const result: Record<string, unknown> = { ...defaults };
 	for (const [key, value] of Object.entries(saved)) {
