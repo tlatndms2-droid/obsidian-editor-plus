@@ -337,6 +337,11 @@ export function delimiterBefore(line: string, pos: number): { kind: MarkKind; fr
 	return { kind, from: pos - 2 };
 }
 
+// from 자리의 기호가 꾸밈을 열 수 있는지. 글자·숫자 바로 뒤에 붙은 기호(와!!, 단어==, snake__)는 보통 글이다.
+export function canOpenAt(line: string, from: number): boolean {
+	return from === 0 || !/[\p{L}\p{N}]/u.test(line[from - 1]);
+}
+
 // pos에서 끝나는 기호가 이미 열린 색 꾸밈을 닫는지.
 export function closesMark(line: string, pos: number, kind: MarkKind): boolean {
 	return findMarks(line).some((n) => !n.legacy && n.kind === kind && n.to === pos);

@@ -5,6 +5,7 @@ import {
 	closesMark,
 	convertLegacyNote,
 	delimiterBefore,
+	canOpenAt,
 	findMarks,
 	MarkNode,
 	parseLine,
@@ -182,6 +183,21 @@ describe("입력 도우미", () => {
 		expect(delimiterBefore("==", 2)).toEqual({ kind: "hl", from: 0 });
 		expect(delimiterBefore("정말!!!", 5)).toBeNull();
 		expect(delimiterBefore("a!", 2)).toBeNull();
+	});
+
+	it("글자 바로 뒤의 기호는 여는 기호가 아니다", () => {
+		expect(canOpenAt("와!!", 1)).toBe(false);
+		expect(canOpenAt("!!#2f9e44:기본색!! 정말!! 대박!!", 23)).toBe(false);
+		expect(canOpenAt("단어==", 2)).toBe(false);
+		expect(canOpenAt("snake__", 5)).toBe(false);
+		expect(canOpenAt("2==", 1)).toBe(false);
+	});
+
+	it("줄 처음, 띄어쓰기·기호 뒤의 기호는 여는 기호다", () => {
+		expect(canOpenAt("!!", 0)).toBe(true);
+		expect(canOpenAt("글 ==", 2)).toBe(true);
+		expect(canOpenAt("(__", 1)).toBe(true);
+		expect(canOpenAt("!!#e5534b:==", 10)).toBe(true);
 	});
 
 	it("열린 꾸밈을 닫는 기호인지 안다", () => {

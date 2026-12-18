@@ -2,7 +2,7 @@ import type { Transaction } from "@codemirror/state";
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import type { ColorEntry } from "../settings/data";
 import { DotKind, inCode, isLivePreview } from "./live";
-import { closesMark, delimiterBefore, findMarks, MarkKind } from "./syntax";
+import { canOpenAt, closesMark, delimiterBefore, findMarks, MarkKind } from "./syntax";
 
 // 색 메뉴. 기호를 치거나, 단축키를 누르거나, ●을 누르면 커서 아래에 뜬다.
 // 메뉴는 늘 "여는 기호 바로 뒤의 #hex:"를 고친다: 있으면 바꾸고, 없으면 넣는다.
@@ -218,7 +218,7 @@ export class EasyInput {
 		const head = state.selection.main.head;
 		const line = state.doc.lineAt(head);
 		const found = delimiterBefore(line.text, head - line.from);
-		if (!found || closesMark(line.text, head - line.from, found.kind)) return;
+		if (!found || !canOpenAt(line.text, found.from) || closesMark(line.text, head - line.from, found.kind)) return;
 		if (inCode(state, line.from + found.from)) return;
 		// 문서가 바뀐 그 자리에서 바로 메뉴 DOM을 재면 좌표가 아직 옛것이라 한 박자 늦춘다.
 		const openerPos = line.from + found.from;
