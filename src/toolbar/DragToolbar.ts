@@ -1,4 +1,4 @@
-import type { Extension } from "@codemirror/state";
+import { Extension, Prec } from "@codemirror/state";
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { setIcon, setTooltip } from "obsidian";
 import type EditorPlusPlugin from "../main";
@@ -12,7 +12,12 @@ const CLAUDIAN_BAR_SELECTOR = ".cs-quote-bar:not([hidden])";
 const HIDDEN_CLASS = "is-hidden";
 
 // 글을 고르고 마우스(또는 Shift)를 놓으면 선택 아래에 뜨는 툴바 (UI 문서 09쪽)
+// Esc를 Obsidian 편집기 키보다 먼저 받아야 선택이 접히지 않아서 가장 높은 우선순위로 넣는다.
 export function dragToolbarExtension(plugin: EditorPlusPlugin): Extension {
+	return Prec.highest(dragToolbarPlugin(plugin));
+}
+
+function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 	return ViewPlugin.fromClass(
 		class {
 			private el: HTMLElement;
@@ -20,6 +25,8 @@ export function dragToolbarExtension(plugin: EditorPlusPlugin): Extension {
 			// 떠 있어야 하는 상태. 선택이 화면 밖이면 shown이어도 잠시 숨긴다.
 			private shown = false;
 			private pointerDown = false;
+			// 툴바 버튼으로 명령을 실행하는 중. 그 명령의 글 바꿈은 "입력"으로 보지 않는다.
+			private running = false;
 			private doc: Document;
 			private offToolbarsChange: () => void;
 
@@ -43,7 +50,7 @@ export function dragToolbarExtension(plugin: EditorPlusPlugin): Extension {
 
 			update(update: ViewUpdate): void {
 				if (!this.shown) return;
-				const typed = update.transactions.some((tr) => tr.isUserEvent("input") || tr.isUserEvent("delete"));
+				const typed = !this.running && update.transactions.some((tr) => tr.isUserEvent("input") || tr.isUserEvent("delete"));
 				if (typed || update.state.selection.main.empty) {
 					this.hide();
 					return;
@@ -71,9 +78,13 @@ export function dragToolbarExtension(plugin: EditorPlusPlugin): Extension {
 				this.hide();
 			}
 
-			onKeyDown(evt: KeyboardEvent): void {
-				// Esc: 툴바만 닫고 선택은 남긴다.
-				if (evt.key === "Escape" && this.shown) this.hide();
+			// Esc: 툴바만 닫고 선택은 남긴다. Obsidian이 Esc로 선택을 접지 않게 이 키는 여기서 끝낸다.
+			onKeyDown(evt: KeyboardEvent): boolean {
+				if (evt.key !== "Escape" || !this.shown) return false;
+				this.hide();
+				evt.preventDefault();
+				evt.stopPropagation();
+				return true;
 			}
 
 			onKeyUp(evt: KeyboardEvent): void {
@@ -93,12 +104,22 @@ export function dragToolbarExtension(plugin: EditorPlusPlugin): Extension {
 			private render(): void {
 				const items = plugin.settings.toolbars.drag;
 				renderToolbar(this.bar, plugin.app, items, {
-					onRun: (item) => runCommand(plugin.app, item.commandId),
+					onRun: (item) => this.run(item.commandId),
 				});
 				const add = this.bar.createEl("button", { cls: "ep-tb-button ep-tb-add clickable-icon", attr: { "aria-label": "도구 추가" } });
 				setIcon(add.createSpan({ cls: "ep-tb-icon" }), "plus");
 				setTooltip(add, "도구 추가", { delay: 500 });
 				add.addEventListener("click", () => new AddToolModal(plugin.app, plugin, "drag").open());
+			}
+
+			// 굵게처럼 선택을 감싸는 명령도 입력 이벤트로 들어온다. 버튼을 누른 뒤에는 툴바가 남아야 한다 (09쪽 3).
+			private run(commandId: string): void {
+				this.running = true;
+				try {
+					runCommand(plugin.app, commandId);
+				} finally {
+					this.running = false;
+				}
 			}
 
 			private show(): void {
@@ -162,7 +183,7 @@ export function dragToolbarExtension(plugin: EditorPlusPlugin): Extension {
 					this.onMouseDown();
 				},
 				keydown(evt) {
-					this.onKeyDown(evt);
+					return this.onKeyDown(evt);
 				},
 				keyup(evt) {
 					this.onKeyUp(evt);
