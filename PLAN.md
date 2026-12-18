@@ -148,7 +148,7 @@ type ToolItem =
 - editor-width-slider 삭제, outliner 끄기 (사용자가 직접)
 - **완료 기준**: 1~7단계 완료 기준을 한 번에 다시 확인.
 
-### 9단계 · Easy Markdown 합치기 (8단계 뒤) — 계획
+### 9단계 · Easy Markdown 합치기 (8단계 뒤) — 완료, main (PR #8)
 easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.0, 만들다 멈춘 상태)의 꾸밈 기능을 짧은 표기로 다시 정해 editor-plus에 넣는다. 결정 화이트보드: https://claude.ai/artifact/XohHa1jvBzqyNYuJTfVYMq · 기능 정리 문서: https://claude.ai/artifact/2KxDt8CJFBg9BYstpseoYc
 
 정한 것(2026-12-18):
@@ -229,9 +229,12 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 | 6 편집 도구 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/2 |
 | 7 목록 키보드 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/1 |
 | 8 마무리 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/7 |
-| 9 Easy Markdown 합치기 | 계획 (표기 결정 끝) | 위 9단계 |
+| 9 Easy Markdown 합치기 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/8 |
 
 합치기: PR끼리 `src/main.ts`·`styles.css`가 겹쳐서, 다섯 브랜치를 충돌을 푼 상태로 합친 PR #6(https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/6)으로 main에 합쳤다(#1~#5도 합쳐짐). #6에서 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 연결했고, 실제 마우스·키 검수에서 나온 `a.` 목록 키, 목록 전환 하위 번호, 글자 목록 옮기기 번호를 고쳤다.
 
 8단계 확인(2026-12-18): 다크 테마에서 위·드래그 툴바, 색 팝업, 설정 세 탭이 자연스럽다(직접 쓴 색은 색 고르기 판의 그라데이션뿐). 플러그인을 끄면 툴바·글머리 모양·정렬·CSS 변수·명령이 모두 빠지고 켜면 돌아온다. 1~7단계 완료 기준을 실제 마우스·키로 다시 확인했다. 껐다 켤 때 툴바에 넣은 편집 도구 아이콘이 물음표로 나오던 것을 고쳤다(명령을 툴바보다 먼저 등록).
 남은 일(사용자): 실제 볼트에서 editor-width-slider 삭제, outliner 끄기.
+
+9단계 확인(2026-12-18): 테스트 볼트에서 실제 키보드·마우스로 기호 입력 색 메뉴, 기본색, 중첩, ● 다시 고르기, 단축키, 툴바 색 바꾸기, 읽기 모드, 툴팁 풍선, 다크 테마를 확인했다. 검수에서 나온 두 가지를 PR #8에서 고쳤다: 글자 바로 뒤에 친 `!!` `==` `__`에는 메뉴를 띄우지 않음, editor-plus가 켜진 동안 Obsidian 1.15 자체 하이라이트 색 메뉴(`==🔴글==`)를 막음(공개 API가 아니라 Obsidian이 바뀌면 다시 같이 뜰 수 있음). 한글 조합 중 기호 입력은 실제 키로 확인하지 못했다.
+남은 일(사용자): 실제 볼트에서 예전 easy-markdown 플러그인 끄기. 단축키 겹침 정리(Ctrl+Shift+C Claudian, Ctrl+Shift+H sidebar-highlights, Ctrl+U 예전 easy-markdown).
