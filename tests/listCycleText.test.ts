@@ -27,6 +27,11 @@ describe("cycleLines: • → 1. → ☐ → •", () => {
 	});
 	it("체크한 줄은 체크를 유지한다", () => {
 		expect(cycleLines(["1. 우유", "- [x] 달걀"])).toEqual(["- [ ] 우유", "- [x] 달걀"]);
+		expect(cycleLines(["- [ ] 우유", "- [x] 달걀"])).toEqual(["- 우유", "- [x] 달걀"]);
+		expect(cycleLines(["- 우유", "- [x] 달걀"])).toEqual(["1. 우유", "- [x] 달걀"]);
+	});
+	it("체크한 줄이 맨 앞이면 다음 줄로 종류를 정한다", () => {
+		expect(cycleLines(["- [x] 우유", "- 달걀"])).toEqual(["- [x] 우유", "1. 달걀"]);
 	});
 	it("들여쓰기를 지키고 깊이마다 번호를 따로 센다", () => {
 		expect(cycleLines(["- 과일", "    - 사과", "    - 배", "- 채소"])).toEqual([

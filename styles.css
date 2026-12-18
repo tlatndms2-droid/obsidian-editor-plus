@@ -508,3 +508,32 @@ body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 }
+
+/* 6단계 편집 도구: 문단 정렬 (라이브 프리뷰 줄 · 읽기 모드 블록) */
+.markdown-source-view.mod-cm6 .cm-line.ep-align-center,
+.markdown-rendered .ep-align-center {
+	text-align: center;
+}
+.markdown-source-view.mod-cm6 .cm-line.ep-align-right,
+.markdown-rendered .ep-align-right {
+	text-align: right;
+}
+.markdown-source-view.mod-cm6 .cm-line.ep-align-justify,
+.markdown-rendered .ep-align-justify {
+	text-align: justify;
+}
+
+/* 6단계 편집 도구: a. i. A. 목록 (노트 글자는 그대로, 번호만 목록 번호처럼) */
+.markdown-source-view.mod-cm6 .ep-letter-marker {
+	color: var(--list-marker-color);
+}
+/* 테마가 ol 번호 모양을 decimal로 정해 두고, type="a"와 "A"는 CSS에서 구분되지 않아 클래스로 정한다. */
+.markdown-rendered ol.ep-letter-list.ep-lower-alpha {
+	list-style-type: lower-alpha;
+}
+.markdown-rendered ol.ep-letter-list.ep-lower-roman {
+	list-style-type: lower-roman;
+}
+.markdown-rendered ol.ep-letter-list.ep-upper-alpha {
+	list-style-type: upper-alpha;
+}

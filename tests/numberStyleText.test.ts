@@ -61,14 +61,24 @@ describe("styleOfBlock", () => {
 
 describe("continueItem (Enter)", () => {
 	it("다음 글자로 이어 쓴다", () => {
-		expect(continueItem(["a. 사과"], 0)).toEqual({ kind: "next", text: "b. " });
-		expect(continueItem(["  A. 감"], 0)).toEqual({ kind: "next", text: "  B. " });
+		expect(continueItem(["a. 사과"], 0)).toEqual({ kind: "next", text: "b. ", renumber: [] });
+		expect(continueItem(["  A. 감"], 0)).toEqual({ kind: "next", text: "  B. ", renumber: [] });
 	});
 	it("로마 숫자 목록은 로마 숫자로 이어진다", () => {
-		expect(continueItem(["i. 하나", "ii. 둘"], 1)).toEqual({ kind: "next", text: "iii. " });
+		expect(continueItem(["i. 하나", "ii. 둘"], 1)).toEqual({ kind: "next", text: "iii. ", renumber: [] });
 	});
 	it("h. 다음은 i. (알파벳)", () => {
-		expect(continueItem(["g. 일곱", "h. 여덟"], 1)).toEqual({ kind: "next", text: "i. " });
+		expect(continueItem(["g. 일곱", "h. 여덟"], 1)).toEqual({ kind: "next", text: "i. ", renumber: [] });
+	});
+	it("중간에 넣으면 뒤 항목 번호가 하나씩 밀린다", () => {
+		expect(continueItem(["a. 사과", "b. 배", "c. 감"], 0)).toEqual({
+			kind: "next",
+			text: "b. ",
+			renumber: [
+				{ line: 1, marker: "b", newMarker: "c" },
+				{ line: 2, marker: "c", newMarker: "d" },
+			],
+		});
 	});
 	it("빈 항목에서 Enter면 목록을 끝낸다", () => {
 		expect(continueItem(["a. 사과", "b. "], 1)).toEqual({ kind: "end", text: "" });
@@ -93,6 +103,12 @@ describe("restyleList", () => {
 	it("하위 항목은 그대로 두고 같은 깊이만 바꾼다", () => {
 		const lines = ["1. 사과", "    - 빨강", "2. 배"];
 		expect(restyleList(lines, 0, "upper-alpha")?.lines).toEqual(["A. 사과", "    - 빨강", "B. 배"]);
+	});
+	it("시작 번호를 지킨다", () => {
+		expect(restyleList(["c. 감", "d. 귤"], 0, "lower-roman")?.lines).toEqual(["iii. 감", "iv. 귤"]);
+	});
+	it("빈 항목의 빈칸을 지우지 않는다", () => {
+		expect(restyleList(["a. 사과", "b. "], 0, "lower-roman")?.lines).toEqual(["i. 사과", "ii. "]);
 	});
 	it("번호 목록이 아닌 줄이면 null", () => {
 		expect(restyleList(["- 사과"], 0, "lower-alpha")).toBeNull();

@@ -128,7 +128,14 @@ function sameLevelItems(lines: string[], lineIndex: number): number[] | null {
 	return items;
 }
 
-export type EnterResult = { kind: "next"; text: string } | { kind: "end"; text: string };
+// renumber: 새 항목이 끼어들어 번호가 하나씩 밀리는 뒤 항목들(줄 번호, 옛 번호, 새 번호)
+export interface Renumber {
+	line: number;
+	marker: string;
+	newMarker: string;
+}
+
+export type EnterResult = { kind: "next"; text: string; renumber: Renumber[] } | { kind: "end"; text: string };
 
 // a. i. A. 항목에서 Enter: 내용이 있으면 다음 번호, 빈 항목이면 번호를 지워 목록을 끝낸다.
 // 숫자 목록은 Obsidian이 이미 이어 주므로 맡지 않는다(null).
@@ -138,8 +145,13 @@ export function continueItem(lines: string[], lineIndex: number): EnterResult | 
 	if (item.rest.trim() === "") return { kind: "end", text: item.indent };
 	const block = sameLevelItems(lines, lineIndex) ?? [lineIndex];
 	const style = styleOfBlock(block.map((i) => parseOrderedItem(lines[i])!.marker));
-	const next = formatMarker(markerValue(item.marker, style) + 1, style);
-	return { kind: "next", text: `${item.indent}${next}. ` };
+	const value = markerValue(item.marker, style);
+	const next = formatMarker(value + 1, style);
+	const renumber = block
+		.filter((i) => i > lineIndex)
+		.map((line, k) => ({ line, marker: parseOrderedItem(lines[line])!.marker, newMarker: formatMarker(value + 2 + k, style) }))
+		.filter((r) => r.marker !== r.newMarker);
+	return { kind: "next", text: `${item.indent}${next}. `, renumber };
 }
 
 // 한 줄만 골라도 그 목록 전체(같은 깊이 항목)의 번호를 새 스타일로 다시 매긴다.
@@ -150,10 +162,14 @@ export function restyleList(lines: string[], lineIndex: number, style: NumberSty
 	const from = items[0];
 	const to = items[items.length - 1];
 	const out = lines.slice(from, to + 1);
+	// 목록이 c.부터 시작하면 바꾼 뒤에도 셋째(iii., 3.)부터 시작한다.
+	const markers = items.map((i) => parseOrderedItem(lines[i])!.marker);
+	const start = markerValue(markers[0], styleOfBlock(markers));
 	items.forEach((lineNo, n) => {
 		const item = parseOrderedItem(lines[lineNo])!;
-		const rest = item.rest === "" ? "" : ` ${item.rest}`;
-		out[lineNo - from] = `${item.indent}${formatMarker(n + 1, style)}.${rest}`;
+		// 번호 글자만 바꾸고 점 뒤(빈 항목의 빈칸 포함)는 그대로 둔다.
+		const afterMarker = lines[lineNo].slice(item.indent.length + item.marker.length);
+		out[lineNo - from] = `${item.indent}${formatMarker(start + n, style)}${afterMarker}`;
 	});
 	return { from, lines: out };
 }

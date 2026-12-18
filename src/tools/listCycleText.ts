@@ -32,13 +32,18 @@ function indentWidth(indent: string): number {
 
 // 첫 줄 종류로 다음 종류를 정해 모든 줄을 같은 종류로 바꾼다. 번호는 깊이마다 1부터 센다.
 export function cycleLines(lines: string[]): string[] {
-	const first = lines.find((l) => l.trim() !== "");
+	// 체크한 줄은 체크를 유지하려고 바꾸지 않는다. 다음 종류도 체크하지 않은 첫 줄로 정한다.
+	const isChecked = (line: string): boolean => {
+		const parsed = parseListLine(line);
+		return parsed.kind === "task" && parsed.checked;
+	};
+	const first = lines.find((l) => l.trim() !== "" && !isChecked(l));
 	if (first === undefined) return lines;
 	const target = NEXT[parseListLine(first).kind];
 	// 깊이(들여쓰기 폭)마다 번호를 센다. 얕은 줄이 나오면 더 깊은 번호는 다시 1부터.
 	const counters = new Map<number, number>();
 	return lines.map((line) => {
-		if (line.trim() === "") return line;
+		if (line.trim() === "" || isChecked(line)) return line;
 		const parsed = parseListLine(line);
 		const width = indentWidth(parsed.indent);
 		for (const w of [...counters.keys()]) if (w > width) counters.delete(w);
@@ -47,7 +52,7 @@ export function cycleLines(lines: string[]): string[] {
 		const rest = parsed.rest === "" ? "" : ` ${parsed.rest}`;
 		if (target === "bullet") return `${parsed.indent}-${rest}`;
 		if (target === "ordered") return `${parsed.indent}${n}.${rest}`;
-		return `${parsed.indent}- [${parsed.checked ? "x" : " "}]${rest}`;
+		return `${parsed.indent}- [ ]${rest}`;
 	});
 }
 
