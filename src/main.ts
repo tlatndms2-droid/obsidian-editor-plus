@@ -1,6 +1,7 @@
 import { Notice, Plugin } from "obsidian";
 import { createDefaultSettings, createSaveRequester, mergeWithDefaults, Settings, ToolItem } from "./settings/data";
 import { EditorPlusSettingTab, SettingTabId } from "./settings/SettingTab";
+import { ColorTools } from "./tools/color";
 import { applyViewVars, clearViewVars } from "./view/cssVars";
 import type { ToolbarId } from "./toolbar/model";
 
@@ -20,6 +21,8 @@ export default class EditorPlusPlugin extends Plugin {
 	private viewDocuments = new Set<Document>();
 	// 툴바 구성이 바뀌면 설정 탭과 두 툴바가 다시 그린다.
 	private toolbarListeners = new Set<ToolbarListener>();
+	// 글자색·하이라이트 명령과 서식 브러시. 드래그 툴바는 colorTools.isBrushOn()이면 뜨지 않아야 한다.
+	colorTools = new ColorTools(this);
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -28,6 +31,8 @@ export default class EditorPlusPlugin extends Plugin {
 		this.addViewDocument(document);
 		this.registerEvent(this.app.workspace.on("window-open", (_win, win) => this.addViewDocument(win.document)));
 		this.registerEvent(this.app.workspace.on("window-close", (_win, win) => this.viewDocuments.delete(win.document)));
+
+		this.colorTools.load();
 
 		this.settingTab = new EditorPlusSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
@@ -45,13 +50,33 @@ export default class EditorPlusPlugin extends Plugin {
 	}
 
 	onunload(): void {
-		for (const doc of this.viewDocuments) clearViewVars(doc.body);
+		this.colorTools.unload();
+		for (const doc of this.viewDocuments) {
+			clearViewVars(doc.body);
+			this.colorTools.clearBarColors(doc.body);
+		}
 		this.viewDocuments.clear();
 	}
 
 	addViewDocument(doc: Document): void {
 		this.viewDocuments.add(doc);
 		applyViewVars(this.settings.view, doc.body);
+		this.colorTools.applyBarColors(doc.body);
+	}
+
+	forEachViewDocument(fn: (doc: Document) => void): void {
+		for (const doc of this.viewDocuments) fn(doc);
+	}
+
+	// 서식 브러시가 켜져 있는지. 4단계 드래그 툴바가 이 값이 true면 뜨지 않게 한다.
+	isBrushOn(): boolean {
+		return this.colorTools.isBrushOn();
+	}
+
+	// 색 목록이나 마지막 색이 바뀌면 저장하고 색 버튼 막대를 새 색으로.
+	colorsChanged(): void {
+		this.requestSave();
+		for (const doc of this.viewDocuments) this.colorTools.applyBarColors(doc.body);
 	}
 
 	// 값이 바뀔 때마다 CSS 변수만 바꾼다. 노트를 다시 그리지 않아 끄는 동안에도 가볍다.
