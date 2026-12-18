@@ -184,6 +184,8 @@ type ToolItem =
 
 ## 8. 진행 상황 (2026-12-18)
 
+진행 상황 화이트보드: https://claude.ai/artifact/XTGuJ5Pg92TC73MKhzfdNo (단계 상태가 바뀌면 함께 고친다)
+
 | 단계 | 상태 | 어디 |
 |---|---|---|
 | 0 뼈대 | 완료 | main |
