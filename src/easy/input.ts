@@ -59,7 +59,8 @@ class ColorMenu {
 
 	open(view: EditorView, target: MenuTarget, colors: EasyColors, onDone: () => void): void {
 		this.close();
-		const doc = view.dom.ownerDocument;
+		// 캔버스 카드 편집기는 iframe 안이라, 메뉴는 바깥 창에 띄워 카드에 갇히지 않게 한다.
+		const doc = topDocument(view);
 		const el = doc.body.createDiv({ cls: "ep-em-menu menu" });
 		el.createDiv({ cls: "ep-em-menu-title", text: KIND_LABEL[target.kind] });
 		const pick = (hex: string | null) => {
@@ -91,7 +92,9 @@ class ColorMenu {
 			}
 		};
 		// Obsidian이 Esc를 창(window) 단계에서 받아 문서로 내려보내지 않으므로 창 단계에서 받는다.
-		const win = doc.defaultView ?? window;
+		// 편집기 창과 메뉴 창이 다를 수 있어(캔버스 iframe) 둘 다 듣는다.
+		const docs = [...new Set([doc, view.dom.ownerDocument])];
+		const wins = docs.map((d) => d.defaultView ?? window);
 		const onKeyDown = (evt: KeyboardEvent) => {
 			if (evt.key !== "Escape") return;
 			evt.preventDefault();
@@ -99,12 +102,12 @@ class ColorMenu {
 			this.close();
 			onDone();
 		};
-		doc.addEventListener("pointerdown", onPointerDown, true);
-		win.addEventListener("keydown", onKeyDown, true);
+		for (const d of docs) d.addEventListener("pointerdown", onPointerDown, true);
+		for (const w of wins) w.addEventListener("keydown", onKeyDown, true);
 		this.el = el;
 		this.cleanup = () => {
-			doc.removeEventListener("pointerdown", onPointerDown, true);
-			win.removeEventListener("keydown", onKeyDown, true);
+			for (const d of docs) d.removeEventListener("pointerdown", onPointerDown, true);
+			for (const w of wins) w.removeEventListener("keydown", onKeyDown, true);
 		};
 	}
 
@@ -131,14 +134,39 @@ class ColorMenu {
 
 	// 커서 아래. 아래 공간이 없으면 위.
 	private place(view: EditorView, el: HTMLElement): void {
-		const coords = view.coordsAtPos(view.state.selection.main.head) ?? { left: 100, top: 100, bottom: 100 };
-		const win = view.dom.ownerDocument.defaultView ?? window;
+		const inner = view.coordsAtPos(view.state.selection.main.head) ?? { left: 100, top: 100, bottom: 100 };
+		const topLeft = toTopCoords(view, inner.left, inner.top);
+		const bottom = toTopCoords(view, inner.left, inner.bottom).y;
+		const coords = { left: topLeft.x, top: topLeft.y, bottom };
+		const win = el.ownerDocument.defaultView ?? window;
 		const left = Math.max(8, Math.min(coords.left, win.innerWidth - el.offsetWidth - 8));
 		let top = coords.bottom + 4;
 		if (top + el.offsetHeight > win.innerHeight - 8) top = coords.top - el.offsetHeight - 4;
 		el.style.left = `${left}px`;
 		el.style.top = `${Math.max(8, top)}px`;
 	}
+}
+
+// 편집기가 iframe(캔버스 카드) 안에 있으면 가장 바깥 문서.
+function topDocument(view: EditorView): Document {
+	let win: Window | null = view.dom.ownerDocument.defaultView;
+	while (win?.frameElement) win = win.frameElement.ownerDocument.defaultView;
+	return win?.document ?? view.dom.ownerDocument;
+}
+
+// 편집기 안 좌표 → 바깥 창 좌표 (iframe 위치·확대/축소 보정). easy-markdown 0.3.0과 같은 계산.
+function toTopCoords(view: EditorView, x: number, y: number): { x: number; y: number } {
+	let win: Window | null = view.dom.ownerDocument.defaultView;
+	while (win?.frameElement) {
+		const frame = win.frameElement as HTMLElement;
+		const r = frame.getBoundingClientRect();
+		const sx = frame.clientWidth ? r.width / frame.clientWidth : 1;
+		const sy = frame.clientHeight ? r.height / frame.clientHeight : 1;
+		x = r.left + (x + frame.clientLeft) * sx;
+		y = r.top + (y + frame.clientTop) * sy;
+		win = frame.ownerDocument.defaultView;
+	}
+	return { x, y };
 }
 
 // 글자를 쳐서 생긴 거래. Obsidian은 _를 짝으로 넣고(_|_) 두 번째 _는 글을 바꾸지 않고 커서만 넘기므로
