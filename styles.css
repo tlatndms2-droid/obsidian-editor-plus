@@ -6,23 +6,25 @@
 	margin-bottom: 16px;
 }
 
-.editor-plus-tab {
+.editor-plus-tabs button.editor-plus-tab {
+	/* Obsidian 기본 버튼 테두리·배경보다 앞서도록 선택자를 구체적으로 쓴다. */
 	background: transparent;
 	box-shadow: none;
 	border: none;
 	border-bottom: 2px solid transparent;
+	height: auto;
 	border-radius: 0;
 	padding: 6px 14px;
 	color: var(--text-muted);
 	cursor: pointer;
 }
 
-.editor-plus-tab:hover {
+.editor-plus-tabs button.editor-plus-tab:hover {
 	color: var(--text-normal);
 	background: transparent;
 }
 
-.editor-plus-tab.is-active {
+.editor-plus-tabs button.editor-plus-tab.is-active {
 	color: var(--text-normal);
 	border-bottom-color: var(--interactive-accent);
 	font-weight: var(--font-semibold);
