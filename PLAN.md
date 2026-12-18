@@ -198,4 +198,4 @@ type ToolItem =
 | 7 목록 키보드 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/1 |
 | 8 마무리 | 대기 | 3~7 합친 뒤 |
 
-합칠 때 주의: PR끼리 `src/main.ts`·`styles.css`에 각자 줄을 더해서, 하나를 합치면 나머지에 충돌이 난다. 다섯 브랜치를 줄을 모두 살리는 방식으로 합친 상태에서 타입 검사·vitest 91개·빌드가 통과했다(2026-12-18). 합친 뒤 할 일: 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 `plugin.isBrushOn()` 연결(5·4단계), 6단계 도구를 툴바에서 확인.
+합치기: PR끼리 `src/main.ts`·`styles.css`가 겹쳐서, 다섯 브랜치를 충돌을 푼 상태로 합친 PR #6(https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/6)을 열었다. #6을 "Create a merge commit"으로 합치면 #1~#5도 합쳐짐으로 바뀐다. #6에서 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 연결했다. 남은 확인: 6단계 도구를 툴바에서 눌러 보기, `a.` `i.` `A.` 목록에서 7단계 키 동작.
