@@ -1,5 +1,6 @@
 import { App, PluginSettingTab } from "obsidian";
 import type EditorPlusPlugin from "../main";
+import { renderViewTab } from "./ViewTab";
 
 export type SettingTabId = "view" | "toolbar" | "color";
 
@@ -25,6 +26,8 @@ export class EditorPlusSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 		containerEl.addClass("editor-plus-settings");
+		// 설정 창은 따로 뜬 창일 수 있어서, 그 창에도 보기 설정을 입혀 미리보기가 같은 값으로 보이게 한다.
+		this.plugin.addViewDocument(containerEl.ownerDocument);
 
 		const tabBar = containerEl.createDiv({ cls: "editor-plus-tabs" });
 		const body = containerEl.createDiv({ cls: "editor-plus-tab-body" });
@@ -45,8 +48,9 @@ export class EditorPlusSettingTab extends PluginSettingTab {
 		this.renderTabBody(body);
 	}
 
-	// 각 탭 내용은 1·2·5단계에서 채운다. 지금은 빈 화면.
+	// 툴바·색 탭 내용은 2·5단계에서 채운다.
 	private renderTabBody(body: HTMLElement): void {
 		body.setAttr("data-tab", this.activeTab);
+		if (this.activeTab === "view") renderViewTab(body, this.plugin, () => this.display());
 	}
 }
