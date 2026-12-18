@@ -1,5 +1,6 @@
 import { App, PluginSettingTab } from "obsidian";
 import type EditorPlusPlugin from "../main";
+import { renderColorTab } from "./ColorTab";
 import { createToolbarTabState, renderToolbarTab } from "./ToolbarTab";
 import { renderViewTab } from "./ViewTab";
 
@@ -65,10 +66,10 @@ export class EditorPlusSettingTab extends PluginSettingTab {
 		this.unsubscribeToolbars = null;
 	}
 
-	// 색 탭 내용은 5단계에서 채운다.
 	private renderTabBody(body: HTMLElement, flashIndex?: number): void {
 		body.setAttr("data-tab", this.activeTab);
 		if (this.activeTab === "view") renderViewTab(body, this.plugin, () => this.display());
 		if (this.activeTab === "toolbar") renderToolbarTab(body, this.plugin, this.toolbarState, () => this.display(), flashIndex);
+		if (this.activeTab === "color") renderColorTab(body, this.plugin, () => this.display());
 	}
 }
