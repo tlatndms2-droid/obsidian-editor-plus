@@ -9,6 +9,7 @@ import { registerAlign } from "./tools/align";
 import { registerListCycle } from "./tools/listCycle";
 import { registerNumberStyle } from "./tools/numberStyle";
 import { TopToolbars } from "./toolbar/TopToolbar";
+import { dragToolbarExtension } from "./toolbar/DragToolbar";
 
 export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
@@ -44,6 +45,7 @@ export default class EditorPlusPlugin extends Plugin {
 
 		this.settingTab = new EditorPlusSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
+		this.registerEditorExtension(dragToolbarExtension(this));
 
 		new TopToolbars(this).load();
 
