@@ -32,8 +32,10 @@ function markRegex(kind: ColorKind): RegExp {
 
 // 줄 안에서 [from, to]를 감싸는 같은 종류의 색 표기를 찾는다.
 export function findMark(line: string, from: number, to: number, kind: ColorKind): Mark | null {
-	for (const m of line.matchAll(markRegex(kind))) {
-		const start = m.index ?? 0;
+	const re = markRegex(kind);
+	let m: RegExpExecArray | null;
+	while ((m = re.exec(line))) {
+		const start = m.index;
 		const end = start + m[0].length;
 		if (start <= from && to <= end) {
 			const textFrom = start + 2 + m[1].length + 1;
