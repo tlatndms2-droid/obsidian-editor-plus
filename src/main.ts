@@ -8,6 +8,7 @@ import { outlinerExtension } from "./tools/outliner";
 import { registerAlign } from "./tools/align";
 import { registerListCycle } from "./tools/listCycle";
 import { registerNumberStyle } from "./tools/numberStyle";
+import { TopToolbars } from "./toolbar/TopToolbar";
 
 export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
@@ -43,6 +44,8 @@ export default class EditorPlusPlugin extends Plugin {
 
 		this.settingTab = new EditorPlusSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
+
+		new TopToolbars(this).load();
 
 		this.addCommand({
 			id: "open-view-settings",
