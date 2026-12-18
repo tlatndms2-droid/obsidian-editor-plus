@@ -1,7 +1,7 @@
 import { App, Menu, setIcon, setTooltip } from "obsidian";
 import type { ToolItem } from "../settings/data";
 import { findCommand } from "./commands";
-import type { CommandTool } from "./model";
+import { HIGHLIGHT_COLOR_COMMAND, TEXT_COLOR_COMMAND, type CommandTool } from "./model";
 
 // 이름 풍선은 0.5초 뒤에 뜬다 (UI 문서 01쪽).
 const TOOLTIP_DELAY_MS = 500;
@@ -58,6 +58,9 @@ function renderItem(container: HTMLElement, app: App, item: ToolItem, options: R
 	button.toggleClass("is-missing", look.missing);
 
 	if (item.type === "command") {
+		// 색 도구가 어느 버튼에서 불렸는지 찾고, 브러시 테두리를 그릴 때 쓴다.
+		button.dataset.command = item.commandId;
+		if (item.commandId === TEXT_COLOR_COMMAND || item.commandId === HIGHLIGHT_COLOR_COMMAND) addColorBar(button);
 		button.addEventListener("click", () => options.onRun(item));
 		return button;
 	}
@@ -76,6 +79,17 @@ function renderItem(container: HTMLElement, app: App, item: ToolItem, options: R
 		menu.showAtMouseEvent(evt);
 	});
 	return button;
+}
+
+// 아이콘 아래 마지막 색 막대와 옆의 작은 ▾ (UI 문서 10쪽). 막대 색은 body의 CSS 변수가 정한다.
+function addColorBar(button: HTMLElement): void {
+	button.addClass("ep-tb-color");
+	const icon = button.querySelector(".ep-tb-icon");
+	const stack = button.createSpan({ cls: "ep-tb-color-stack" });
+	if (icon) stack.appendChild(icon);
+	stack.createSpan({ cls: "ep-tb-color-bar" });
+	button.prepend(stack);
+	setIcon(button.createSpan({ cls: "ep-tb-caret" }), "chevron-down");
 }
 
 function flash(el: HTMLElement): void {
