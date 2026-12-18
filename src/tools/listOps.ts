@@ -135,6 +135,19 @@ export function outdentItem(lines: string[], cursor: Pos): LineEdit | null {
 	};
 }
 
+const LETTER_MARKER = /^[a-zA-Z]+\.$/;
+
+// 글자 목록(a. i. A.)은 번호를 대신 매겨 줄 곳이 없어서, 자리를 바꾼 두 항목의 번호 글자를 서로 바꿔 순서를 지킨다.
+// 숫자 목록은 Obsidian이 다시 매긴다. 돌려주는 값은 [새 위쪽 줄, 새 아래쪽 줄]이다.
+function swapLetterMarkers(newTop: string, newBottom: string): [string, string] {
+	const top = parsePrefix(newTop);
+	const bottom = parsePrefix(newBottom);
+	if (!top || !bottom || !LETTER_MARKER.test(top.marker) || !LETTER_MARKER.test(bottom.marker)) return [newTop, newBottom];
+	const replaceMarker = (line: string, p: ListPrefix, marker: string): string =>
+		p.indent + marker + line.slice(p.indent.length + p.marker.length);
+	return [replaceMarker(newTop, top, bottom.marker), replaceMarker(newBottom, bottom, top.marker)];
+}
+
 // Ctrl+Shift+↑/↓: 하위 항목과 함께 이웃 형제와 자리를 바꾼다.
 export function moveItem(lines: string[], cursor: Pos, direction: "up" | "down"): LineEdit | null {
 	const item = findItem(lines, cursor.line);
@@ -144,20 +157,22 @@ export function moveItem(lines: string[], cursor: Pos, direction: "up" | "down")
 		const prev = previousSibling(lines, item);
 		if (prev === null) return null;
 		const above = lines.slice(prev, item.start);
+		const [ownHead, aboveHead] = swapLetterMarkers(own[0], above[0]);
 		return {
 			from: prev,
 			to: item.end,
-			newLines: [...own, ...above],
+			newLines: [ownHead, ...own.slice(1), aboveHead, ...above.slice(1)],
 			cursor: { line: cursor.line - above.length, ch: cursor.ch },
 		};
 	}
 	const next = nextSibling(lines, item);
 	if (next === null) return null;
 	const below = lines.slice(next, rangeFrom(lines, next).end);
+	const [belowHead, ownHead] = swapLetterMarkers(below[0], own[0]);
 	return {
 		from: item.start,
 		to: item.end + below.length,
-		newLines: [...below, ...own],
+		newLines: [belowHead, ...below.slice(1), ownHead, ...own.slice(1)],
 		cursor: { line: cursor.line + below.length, ch: cursor.ch },
 	};
 }

@@ -155,7 +155,12 @@ describe("a. i. A. 목록", () => {
 		expect(findItem(["e.g. 예시"], 0)).toBeNull();
 	});
 	it("Ctrl+Shift+↑로 하위와 함께 옮긴다", () => {
-		expect(apply(letters, moveItem(letters, { line: 1, ch: 3 }, "up"))).toEqual(["b. 나", "\tc. 다", "a. 가", "d. 라"]);
+		expect(apply(letters, moveItem(letters, { line: 1, ch: 3 }, "up"))).toEqual(["a. 나", "\tc. 다", "b. 가", "d. 라"]);
+	});
+	it("Ctrl+Shift+↓로 옮겨도 번호 순서를 지킨다", () => {
+		expect(apply(letters, moveItem(letters, { line: 0, ch: 3 }, "down"))).toEqual(["a. 나", "\tc. 다", "b. 가", "d. 라"]);
+		const roman = ["i. 하나", "ii. 둘", "iii. 셋"];
+		expect(apply(roman, moveItem(roman, { line: 2, ch: 5 }, "up"))).toEqual(["i. 하나", "ii. 셋", "iii. 둘"]);
 	});
 	it("Home은 글머리 뒤로 보낸다", () => {
 		expect(clampCursor(["i. 하나"], { line: 0, ch: 0 }, null)).toEqual({ line: 0, ch: 3 });
