@@ -1,4 +1,5 @@
 import { debounce } from "obsidian";
+import { createDefaultToolbars } from "../toolbar/model";
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -54,8 +55,7 @@ export function createDefaultSettings(): Settings {
 			openSections: ["text", "paragraph"],
 			previewText: "다음 주 일정을 먼저 정리하고, **마감일**은 ==따로 표시==한다.",
 		},
-		// 툴바 기본 구성은 2단계(toolbar/model.ts)에서 채운다.
-		toolbars: { top: [], drag: [] },
+		toolbars: createDefaultToolbars(),
 		colors: DEFAULT_COLORS.map((c) => ({ ...c })),
 		lastColor: { fg: "red", hl: "yellow" },
 	};
