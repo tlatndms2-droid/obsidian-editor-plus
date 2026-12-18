@@ -3,6 +3,7 @@ import { createDefaultSettings, createSaveRequester, mergeWithDefaults, Settings
 import { EditorPlusSettingTab, SettingTabId } from "./settings/SettingTab";
 import { applyViewVars, clearViewVars } from "./view/cssVars";
 import type { ToolbarId } from "./toolbar/model";
+import { outlinerExtension } from "./tools/outliner";
 
 export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
@@ -28,6 +29,10 @@ export default class EditorPlusPlugin extends Plugin {
 		this.addViewDocument(document);
 		this.registerEvent(this.app.workspace.on("window-open", (_win, win) => this.addViewDocument(win.document)));
 		this.registerEvent(this.app.workspace.on("window-close", (_win, win) => this.viewDocuments.delete(win.document)));
+
+		// vault.getConfig는 공개 API가 아니어서 타입이 없다. 목록 들여쓰기 단위(탭/띄어쓰기)를 읽는 데만 쓴다.
+		const vault = this.app.vault as unknown as { getConfig?: (key: string) => unknown };
+		this.registerEditorExtension(outlinerExtension((key) => vault.getConfig?.(key)));
 
 		this.settingTab = new EditorPlusSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
