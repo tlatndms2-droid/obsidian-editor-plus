@@ -56,8 +56,8 @@ body.ep-paragraph-gap .markdown-rendered p {
 /* 들여쓰기 폭과 첫 줄 들여쓰기(눈금자). 첫 줄이 들여쓰기보다 왼쪽이면 내어쓰기가 된다. */
 body.ep-indent .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-list-line):not([class*="HyperMD-header"]):not(.HyperMD-quote):not(.HyperMD-codeblock),
 body.ep-first-line .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-list-line):not([class*="HyperMD-header"]):not(.HyperMD-quote):not(.HyperMD-codeblock),
-body.ep-indent .markdown-rendered p,
-body.ep-first-line .markdown-rendered p {
+body.ep-indent .markdown-rendered p:not(blockquote p):not(li p):not(.callout p),
+body.ep-first-line .markdown-rendered p:not(blockquote p):not(li p):not(.callout p) {
 	padding-inline-start: var(--ep-indent, 0em);
 	text-indent: calc(var(--ep-first-line, var(--ep-indent, 0em)) - var(--ep-indent, 0em));
 }
