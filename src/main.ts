@@ -3,6 +3,7 @@ import { createDefaultSettings, createSaveRequester, mergeWithDefaults, Settings
 import { EditorPlusSettingTab, SettingTabId } from "./settings/SettingTab";
 import { applyViewVars, clearViewVars } from "./view/cssVars";
 import type { ToolbarId } from "./toolbar/model";
+import { dragToolbarExtension } from "./toolbar/DragToolbar";
 
 export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
@@ -31,6 +32,7 @@ export default class EditorPlusPlugin extends Plugin {
 
 		this.settingTab = new EditorPlusSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
+		this.registerEditorExtension(dragToolbarExtension(this));
 
 		this.addCommand({
 			id: "open-view-settings",

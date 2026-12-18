@@ -508,3 +508,23 @@ body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 }
+
+/* ───── 드래그 툴바 (UI 문서 09쪽): 선택 아래에 뜨는 떠 있는 막대 ───── */
+
+.ep-drag-toolbar {
+	position: fixed;
+	z-index: var(--layer-popover);
+	display: flex;
+	padding: 3px;
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 7px;
+	box-shadow: var(--shadow-s);
+}
+.ep-drag-toolbar.is-hidden {
+	visibility: hidden;
+	pointer-events: none;
+}
+.ep-drag-toolbar .ep-tb-add {
+	color: var(--interactive-accent);
+}
