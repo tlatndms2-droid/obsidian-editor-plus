@@ -132,6 +132,13 @@ describe("applyColor / clearColor", () => {
 		expect(run(line, applyColor(line, 0, line.length, "hl", "#f5d33b"))).toBe("==#f5d33b:!!#e03131:가!!==");
 	});
 
+	it("다른 꾸밈의 기호를 반만 걸치면 감싸지 않는다", () => {
+		const line = "!!#1c7ed6:마감일!! 확인";
+		expect(applyColor(line, 13, 15, "ul", "#000000")).toBeNull();
+		expect(run(line, applyColor(line, 12, 13, "ul", "#000000"))).toBe("!!#1c7ed6:마감__#000000:일__!! 확인");
+		expect(applyColor("{단어|뜻} 끝", 2, 7, "fg", "#000000")).toBeNull();
+	});
+
 	it("같은 기호가 든 글은 감싸지 않는다", () => {
 		expect(applyColor("정말!!", 0, 4, "fg", "#000000")).toBeNull();
 	});

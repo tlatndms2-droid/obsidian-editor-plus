@@ -243,6 +243,16 @@ function canWrap(kind: MarkKind, text: string): boolean {
 	return text.length > 0 && !text.includes("\n") && !text.includes(MARK_DELIMITER[kind]);
 }
 
+// 고른 범위가 다른 꾸밈의 기호를 반만 걸치는지(감싸면 표기가 깨진다).
+function cutsNode(line: string, from: number, to: number): boolean {
+	return parseLine(line).some((n) => {
+		const contains = from <= n.from && n.to <= to;
+		const outside = to <= n.from || n.to <= from;
+		const inText = n.type === "mark" && n.textFrom <= from && to <= n.textTo;
+		return !contains && !outside && !inText;
+	});
+}
+
 // 고른 글에 색을 입힌다. 이미 그 종류 꾸밈 안이면 색만 바꾼다. 입힐 수 없으면 null.
 export function applyColor(line: string, from: number, to: number, kind: MarkKind, hex: string): Change | null {
 	const mark = findMarkAround(line, from, to, kind);
@@ -259,7 +269,7 @@ export function applyColor(line: string, from: number, to: number, kind: MarkKin
 		return { from: mark.colorFrom, to: mark.colorTo, insert, selectFrom: mark.textFrom + shift, selectTo: mark.textTo + shift };
 	}
 	const text = line.slice(from, to);
-	if (!canWrap(kind, text)) return null;
+	if (!canWrap(kind, text) || cutsNode(line, from, to)) return null;
 	const textFrom = from + 2 + hex.length + 1;
 	return { from, to, insert: wrapMark(kind, hex, text), selectFrom: textFrom, selectTo: textFrom + text.length };
 }
