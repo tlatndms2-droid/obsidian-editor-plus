@@ -1,0 +1,176 @@
+# editor-plus 구현 계획
+
+기준 문서
+- 기획 제안서: https://claude.ai/artifact/Y24CZmF2EusMkuyeQ2rZLa
+- 툴바 디자인 문서: https://claude.ai/artifact/3cBJ5mbSD7MsyF3h8HM55b
+- UI 디자인 문서: https://claude.ai/artifact/H83Rk4n1faX297KVkVWYPH (화면은 이 문서대로 만든다)
+
+대상: Windows 데스크톱, Obsidian 기본 테마. `manifest.json`에 `isDesktopOnly: true`.
+원칙: 설정은 `data.json`에만 저장하고 노트(.md)는 사용자가 툴바·키로 편집할 때만 바뀐다.
+
+---
+
+## 1. 기술 바탕
+
+| 항목 | 선택 | 이유 |
+|---|---|---|
+| 언어·빌드 | TypeScript + esbuild (obsidian-sample-plugin 틀) | Obsidian 플러그인 표준 구성 |
+| 편집기 연결 | CodeMirror 6 `ViewPlugin`, `Decoration`, `keymap` (`Prec.high`) | 라이브 프리뷰·소스 모드가 CM6 |
+| 읽기 모드 | `registerMarkdownPostProcessor` | 정렬·a. 목록을 읽기 모드에서도 보이게 |
+| 아이콘 | Obsidian 내장 `setIcon` / `getIconIds` (Lucide) | 디자인 문서 아이콘과 같음 |
+| 명령 실행 | `app.commands.executeCommandById`, 목록은 `app.commands.commands` | 비공식 API. Commander·Editing Toolbar도 씀 |
+| 설정 창 열기 | `app.setting.open()` + `openTabById('editor-plus')` | 비공식 API |
+| 단위 테스트 | vitest (순수 함수만) | 목록 변환·정렬 표시·번호 스타일 계산 |
+| 실제 확인 | 테스트 볼트에서 플러그인 로드 → 화면 확인(screen-cdp) | 결과를 눈으로 확인 |
+
+## 2. 폴더 구조
+
+```
+src/
+  main.ts                 플러그인 시작, 명령 등록, 모듈 연결
+  settings/
+    data.ts               설정 타입·기본값·불러오기/저장(debounce)
+    SettingTab.ts         탭 틀(보기 설정 · 툴바 · 색)
+    ViewTab.ts            보기 설정 탭 (도구 줄·눈금자·미리보기·구역·행)
+    ToolbarTab.ts         툴바 탭 (목록·묶음·구분선)
+    ColorTab.ts           색 탭
+    controls.ts           슬라이더+숫자칸+↺ 행, 구역 접기 같은 공용 부품
+  view/
+    cssVars.ts            보기 설정 값 → CSS 변수
+  toolbar/
+    model.ts              도구·구분선·묶음 데이터, 기본 구성
+    commands.ts           명령 목록 읽기, 실행, 켜짐 상태 확인
+    render.ts             버튼·묶음·⋯ 그리기 (두 툴바 공용)
+    TopToolbar.ts         위 고정 툴바 붙이기·떼기, 넘침, 읽기 모드 숨김
+    DragToolbar.ts        드래그 툴바 (CM6 ViewPlugin)
+    AddToolModal.ts       도구 추가 검색 창 (SuggestModal)
+    IconModal.ts          아이콘·이름 창
+  tools/
+    color.ts              글자색·하이라이트 적용, 색 목록 팝업, 서식 브러시
+    align.ts              %%center%% 표시, CM6 줄 장식, 읽기 모드 처리
+    numberStyle.ts        a. i. A. 목록 그리기·입력·스타일 바꾸기
+    listCycle.ts          • → 1. → ☐ 전환
+    outliner.ts           Tab·옮기기·접기·Enter·Ctrl+A
+styles.css                CSS 변수를 쓰는 규칙, 툴바·팝업 모양
+tests/                    vitest
+```
+
+## 3. data.json 모양
+
+```ts
+interface Settings {
+  view: {                       // 보기 설정. 없는 값은 테마 기본값
+    font?: string; weight?: number; letterSpacing?: number; emphasisScale?: number;
+    lineHeight?: number; paragraphGap?: number; indent?: number; firstLineIndent?: number;
+    headings?: { [h in 1|2|3|4|5|6]?: { size?: number; top?: number; bottom?: number } };
+    list?: { itemGap?: number; nestGap?: number; indentWidth?: number };
+    quote?: { padding?: number; gap?: number };
+    layout?: { width?: number; top?: number; bottom?: number };
+    openSections: string[];     // 처음엔 ["text","paragraph"]
+    previewText: string;        // 미리보기에서 고쳐 쓴 글
+  };
+  toolbars: { top: ToolItem[]; drag: ToolItem[] };
+  colors: { id: string; name: string; hex: string }[];   // 기본 6색
+  lastColor: { fg: string; hl: string };
+}
+type ToolItem =
+  | { type: 'command'; commandId: string; icon?: string; name?: string }
+  | { type: 'separator' }
+  | { type: 'group'; icon: string; name: string; items: ToolItem[] };
+```
+
+## 4. 단계
+
+각 단계는 git 워크트리의 브랜치 하나로 만들고, 끝나면 main에 합친다. "완료 기준"을 테스트 볼트에서 직접 확인한 뒤에 합친다.
+
+### 0단계 · 뼈대 (먼저, 혼자)
+- 플러그인 틀, `manifest.json`(id `editor-plus`), git 시작, 테스트 볼트 준비
+- `settings/data.ts`: 위 타입, 기본값, 저장 debounce(손 뗀 뒤 한 번)
+- 설정 탭 틀: 맨 위 탭 세 개(보기 설정 · 툴바 · 색), 탭마다 빈 화면
+- 명령 "editor-plus: 보기 설정 열기", "editor-plus: 툴바 설정 열기" (UI 문서 02쪽)
+- **완료 기준**: Ctrl+P → "보기 설정" → Enter로 설정 창이 보기 설정 탭으로 열린다. 껐다 켜도 data.json 값이 남는다.
+
+### 1단계 · 보기 설정 (0단계 뒤, 다른 단계와 동시에)
+- `view/cssVars.ts`: 값 → `body`의 CSS 변수. `styles.css`가 `.markdown-source-view`, `.markdown-preview-view`에 적용
+- 보기 설정 탭: 도구 줄 4칸, 눈금자(첫 줄·들여쓰기 끌기), 미리보기(고쳐 쓰기 가능), 구역 6개 접고 펼치기, 행(슬라이더·숫자칸·↺), 전체 기본값(확인 창)
+- 숫자칸 범위 밖 → 끝값으로 맞추고 칸을 잠깐 빨갛게
+- **완료 기준**(UI 문서 03·04쪽): 줄 간격을 끌면 미리보기와 뒤에 열린 노트가 끄는 대로 바뀐다. ↺는 그 항목만, 전체 기본값은 확인 뒤 모두 되돌린다. 노트 파일은 바뀌지 않는다.
+
+### 2단계 · 툴바 핵심 (0단계 뒤)
+- `toolbar/model.ts`: ToolItem, 기본 구성(위: 굵게·기울임 | 글자색·하이라이트 | 목록·번호 목록 / 드래그: 굵게·글자색·하이라이트), "처음 구성으로"
+- `toolbar/commands.ts`: 모든 명령 목록, 실행, 아이콘 없는 명령 판별
+- `AddToolModal`(검색·출처 표시·이미 넣은 것 ✓), `IconModal`(아이콘 찾기·이름·미리보기)
+- 툴바 탭: 위/드래그 고르기, "지금 모습" 줄, 도구 행(끌기·연필·✕), 구분선, 묶음(끌어 넣기·펼치기), ✕ 뒤 5초 되돌리기 알림
+- `toolbar/render.ts`: 버튼·묶음 ▾·구분선 그리기, 이름 풍선(0.5초)
+- **완료 기준**(05·06쪽): 설정에서 아이콘 있는 명령은 바로, 없는 명령은 아이콘 창을 거쳐 들어가고, 끌어서 순서·묶음을 바꾸면 "지금 모습" 줄이 바로 바뀐다.
+
+### 3단계 · 위 고정 툴바 (2단계 뒤)
+- 열린 Markdown 탭마다 `.view-content` 위에 붙이기, 탭을 닫거나 플러그인을 끄면 떼기
+- 편집 모드에서만 보이고 읽기 모드에서는 숨김
+- 켜짐 상태: 커서 자리의 굵게·기울임 등 (CM6 문법 트리)
+- 넘침: ResizeObserver로 오른쪽부터 ⋯ 안으로, + 는 ⋯ 맨 아래
+- + → AddToolModal(위 고정 툴바로), 버튼 오른쪽 클릭 메뉴
+- **완료 기준**(08쪽): 그림 그대로 보이고, 창을 좁히면 ⋯로 들어가고, 읽기 모드로 바꾸면 사라진다.
+
+### 4단계 · 드래그 툴바 (2단계 뒤, 3단계와 동시에)
+- CM6 ViewPlugin: mouseup / Shift 키를 뗄 때 선택이 있으면 `coordsAtPos`로 선택 아래에 띄움
+- 아래 공간이 없으면 선택 위로. 스크롤을 따라가고 화면 밖이면 숨김
+- 사라지는 때: 입력, Esc(선택은 남김), 선택 풀림, 도구가 하나도 없음
+- Claudian 칸(선택 위)과 겹치지 않는지 확인
+- **완료 기준**(09쪽): 끄는 동안은 안 뜨고, 놓으면 선택 아래에 뜨고, 위 네 경우에 사라진다.
+
+### 5단계 · 색과 서식 브러시 (2단계의 render 뒤)
+- 색 탭: 목록(끌기·이름·✕), 색 추가 → 색 고르기 창, 기본 색으로
+- 색 버튼: 누르면 색 목록 팝업(색 지우기 · 색 등록 › → 색 탭), 고르면 적용하고 막대 색을 마지막 색으로
+- 표기: easy markdown 설정을 따름 (아래 "확인할 것" 1)
+- 서식 브러시: 같은 버튼 두 번 → 켜짐(테두리), 켜진 동안 고르면 바로 칠하고 드래그 툴바는 안 띄움, Esc나 다시 누르면 끔
+- **완료 기준**(07·10쪽): 같은 색 목록이 글자색·하이라이트에 나오고, 브러시로 세 곳을 연달아 칠한 뒤 Esc로 끈다.
+
+### 6단계 · 편집 도구 (0단계 뒤, 동시에)
+- `align.ts`: 줄 끝 `%%center%%`(left/right/justify) 붙이기·바꾸기·빼기, CM6 줄 장식, 읽기 모드 처리. 정렬 묶음 기본 구성
+- `numberStyle.ts`: `a.` `i.` `A.` 입력 시 목록으로 그리기, Enter로 이어 쓰기, 목록 전체 스타일 바꾸기 메뉴
+- `listCycle.ts`: 고른 줄·커서 목록을 • → 1. → ☐ 차례로. 체크한 줄은 체크 유지
+- 순수 함수는 vitest로 먼저 테스트
+- **완료 기준**(11쪽): 세 도구를 툴바에 넣었을 때 그림대로 동작하고, 노트에 남는 글이 문서와 같다.
+
+### 7단계 · 목록 키보드 동작 (0단계 뒤, 동시에)
+- Tab / Shift+Tab, Ctrl+Shift+↑↓, Ctrl+↑↓ 접기, Enter 동작, Ctrl+A 두 단계, 커서가 글머리 앞으로 가지 않게
+- outliner 플러그인과 키가 겹치므로, 이 단계를 확인할 때 outliner를 끈다
+- **완료 기준**(12쪽): 하위 항목이 함께 움직이고, 키 표의 동작이 모두 된다.
+
+### 8단계 · 마무리
+- 다크 테마에서도 툴바·팝업이 자연스러운지 확인(색 변수만 썼는지)
+- 플러그인 끄기 → 넣은 모양이 빠지고, 다시 켜면 돌아오는지
+- editor-width-slider 삭제, outliner 끄기 (사용자가 직접)
+- **완료 기준**: 1~7단계 완료 기준을 한 번에 다시 확인.
+
+## 5. 순서와 동시 진행
+
+```
+0 뼈대 ─┬─ 1 보기 설정 ─────────────────────┐
+        ├─ 2 툴바 핵심 ─┬─ 3 위 고정 툴바 ──┤
+        │               ├─ 4 드래그 툴바 ───┼─ 8 마무리
+        │               └─ 5 색·브러시 ─────┤
+        ├─ 6 편집 도구 ─────────────────────┤
+        └─ 7 목록 키보드 ───────────────────┘
+```
+- 0단계 다음에 1·2·6·7을 워크트리 네 개로 동시에 진행할 수 있다.
+- 2단계가 끝나면 3·4·5를 동시에 진행한다.
+- 6단계 도구가 툴바에 들어가는 확인은 3·4단계가 합쳐진 뒤에 한다.
+
+## 6. 위험과 대응
+
+| 위험 | 대응 |
+|---|---|
+| 비공식 API(`app.commands`, `app.setting`)가 업데이트로 바뀜 | 한 파일(`commands.ts`, 설정 열기)에만 모아 두고, 실패하면 알림을 띄움 |
+| `a.` `i.` 목록은 마크다운 표준이 아님 | 노트에는 친 글자 그대로 두고 보기에서만 목록처럼 그림 |
+| `%%center%%`가 소스 모드에서 보임 | 소스 모드에서는 그대로 보이게 둠(숨기는 건 라이브 프리뷰·읽기 모드) |
+| 드래그 툴바와 Claudian 칸 겹침 | 툴바는 늘 선택 아래, 위로 뒤집을 때만 Claudian 칸 높이만큼 더 띄움 |
+| outliner와 키 충돌 | 7단계 확인 때 outliner를 끄고, 합친 뒤 outliner를 지움 |
+
+## 7. 확인할 것 (시작 전에 답이 필요)
+
+1. "easy markdown 설정"이 무엇인지: 플러그인 이름인지, 글자색 표기를 정하는 다른 설정인지 (5단계 표기에 필요)
+   → 답(2026-12-18): 플러그인 이름. 5단계에서 그 플러그인이 쓰는 글자색 표기를 따른다.
+2. 테스트 볼트: 실제 볼트 복사본을 쓸지, 새 테스트 볼트를 만들지
+   → 답(2026-12-18): 새 테스트 볼트. 프로젝트 안 `test-vault/`(git 제외)에 만든다.
