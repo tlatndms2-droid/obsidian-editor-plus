@@ -1,7 +1,9 @@
 import { App, Menu, setIcon, setTooltip } from "obsidian";
 import type { ToolItem } from "../settings/data";
 import { findCommand } from "./commands";
-import { HIGHLIGHT_COLOR_COMMAND, TEXT_COLOR_COMMAND, type CommandTool } from "./model";
+import { HIGHLIGHT_COLOR_COMMAND, TEXT_COLOR_COMMAND, UNDERLINE_COLOR_COMMAND, type CommandTool } from "./model";
+
+const COLOR_COMMANDS = [TEXT_COLOR_COMMAND, HIGHLIGHT_COLOR_COMMAND, UNDERLINE_COLOR_COMMAND];
 
 // 이름 풍선은 0.5초 뒤에 뜬다 (UI 문서 01쪽).
 const TOOLTIP_DELAY_MS = 500;
@@ -60,7 +62,7 @@ function renderItem(container: HTMLElement, app: App, item: ToolItem, options: R
 	if (item.type === "command") {
 		// 색 도구가 어느 버튼에서 불렸는지 찾고, 브러시 테두리를 그릴 때 쓴다.
 		button.dataset.command = item.commandId;
-		if (item.commandId === TEXT_COLOR_COMMAND || item.commandId === HIGHLIGHT_COLOR_COMMAND) addColorBar(button);
+		if (COLOR_COMMANDS.includes(item.commandId)) addColorBar(button);
 		button.addEventListener("click", () => options.onRun(item));
 		return button;
 	}

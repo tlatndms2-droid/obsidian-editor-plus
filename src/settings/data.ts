@@ -36,7 +36,9 @@ export interface Settings {
 	view: ViewSettings;
 	toolbars: { top: ToolItem[]; drag: ToolItem[] };
 	colors: ColorEntry[];
-	lastColor: { fg: string; hl: string };
+	// 툴바에서 고른 마지막 색 = Easy Markdown 기본색 (글자색·하이라이트·밑줄마다 따로)
+	lastColor: { fg: string; hl: string; ul: string };
+	easyMarkdown: { highlightStyle: "full" | "half" };
 }
 
 // UI 디자인 문서 07쪽의 기본 6색.
@@ -57,7 +59,8 @@ export function createDefaultSettings(): Settings {
 		},
 		toolbars: createDefaultToolbars(),
 		colors: DEFAULT_COLORS.map((c) => ({ ...c })),
-		lastColor: { fg: "red", hl: "yellow" },
+		lastColor: { fg: "red", hl: "yellow", ul: "blue" },
+		easyMarkdown: { highlightStyle: "full" },
 	};
 }
 
