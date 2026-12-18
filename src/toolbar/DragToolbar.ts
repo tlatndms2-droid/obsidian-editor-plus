@@ -29,6 +29,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 			private running = false;
 			private doc: Document;
 			private offToolbarsChange: () => void;
+			private offBrushChange: () => void;
 
 			constructor(private view: EditorView) {
 				this.doc = view.dom.ownerDocument;
@@ -45,6 +46,10 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 					if (toolbarId !== "drag") return;
 					this.render();
 					if (this.shown) this.show();
+				});
+				// 서식 브러시가 켜지면 고르는 대로 바로 칠하므로 드래그 툴바는 비킨다(UI 문서 10쪽).
+				this.offBrushChange = plugin.colorTools.onBrushChange((brush) => {
+					if (brush) this.hide();
 				});
 			}
 
@@ -69,6 +74,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 				this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
 				this.doc.defaultView?.removeEventListener("resize", this.onScroll);
 				this.offToolbarsChange();
+				this.offBrushChange();
 				this.el.remove();
 			}
 
@@ -124,7 +130,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 
 			private show(): void {
 				const hasTools = plugin.settings.toolbars.drag.length > 0;
-				if (!hasTools || this.view.state.selection.main.empty) {
+				if (!hasTools || plugin.isBrushOn() || this.view.state.selection.main.empty) {
 					this.hide();
 					return;
 				}
