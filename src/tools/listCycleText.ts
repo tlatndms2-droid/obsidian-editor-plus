@@ -42,6 +42,9 @@ export function cycleLines(lines: string[]): string[] {
 	const target = NEXT[parseListLine(first).kind];
 	// 깊이(들여쓰기 폭)마다 번호를 센다. 얕은 줄이 나오면 더 깊은 번호는 다시 1부터.
 	const counters = new Map<number, number>();
+	// Obsidian은 번호 목록 하위를 부모보다 탭 폭(4칸) 이상, 부모 글 시작 칸 이상 들여 써야 하위로 본다.
+	// "- " 아래 공백 2칸 하위는 "1. " 아래에서 같은 단계가 되어 번호가 이어지므로 공백을 늘린다.
+	const parents: { width: number; minChild: number }[] = [];
 	return lines.map((line) => {
 		if (line.trim() === "" || isChecked(line)) return line;
 		const parsed = parseListLine(line);
@@ -49,10 +52,17 @@ export function cycleLines(lines: string[]): string[] {
 		for (const w of [...counters.keys()]) if (w > width) counters.delete(w);
 		const n = (counters.get(width) ?? 0) + 1;
 		counters.set(width, n);
+		while (parents.length > 0 && parents[parents.length - 1].width >= width) parents.pop();
+		const parent = parents[parents.length - 1];
+		let indent = parsed.indent;
+		if (target === "ordered" && parent && /^ +$/.test(indent) && indent.length < parent.minChild) {
+			indent = " ".repeat(parent.minChild);
+		}
+		const head = target === "bullet" ? "-" : target === "ordered" ? `${n}.` : "- [ ]";
+		const outWidth = indentWidth(indent);
+		parents.push({ width, minChild: Math.max(outWidth + head.length + 1, outWidth + 4) });
 		const rest = parsed.rest === "" ? "" : ` ${parsed.rest}`;
-		if (target === "bullet") return `${parsed.indent}-${rest}`;
-		if (target === "ordered") return `${parsed.indent}${n}.${rest}`;
-		return `${parsed.indent}- [ ]${rest}`;
+		return `${indent}${head}${rest}`;
 	});
 }
 
