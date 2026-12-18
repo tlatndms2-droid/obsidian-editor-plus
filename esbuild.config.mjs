@@ -5,14 +5,14 @@ import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 const production = process.argv[2] === "production";
 
 // 테스트 볼트가 있으면 빌드할 때마다 플러그인 파일을 그 안으로 복사한다.
-const TEST_PLUGIN_DIR = "test-vault/.obsidian/plugins/editor-plus";
+const TEST_PLUGIN_DIR = "editor-plus-test-vault/.obsidian/plugins/editor-plus";
 const PLUGIN_FILES = ["main.js", "manifest.json", "styles.css"];
 
 const copyToTestVault = {
 	name: "copy-to-test-vault",
 	setup(build) {
 		build.onEnd((result) => {
-			if (result.errors.length > 0 || !existsSync("test-vault")) return;
+			if (result.errors.length > 0 || !existsSync("editor-plus-test-vault")) return;
 			mkdirSync(TEST_PLUGIN_DIR, { recursive: true });
 			for (const file of PLUGIN_FILES) {
 				if (existsSync(file)) copyFileSync(file, `${TEST_PLUGIN_DIR}/${file}`);
