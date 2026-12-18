@@ -1,4 +1,4 @@
-import { ExtraButtonComponent, Setting, setIcon, SliderComponent } from "obsidian";
+import { App, ExtraButtonComponent, Modal, Setting, setIcon, SliderComponent } from "obsidian";
 import type { ViewValue } from "../view/viewValues";
 
 // 보기 설정 탭의 모든 행이 같은 방식으로 값을 읽고 쓰게 하는 연결부.
@@ -181,4 +181,38 @@ export function addSection(
 		onToggle(open);
 	});
 	return body;
+}
+
+export interface ConfirmOptions {
+	title: string;
+	text: string;
+	confirmText: string;
+	onConfirm: () => void;
+}
+
+// 되돌리기 어려운 일(전체 기본값, 처음 구성으로) 앞에 묻는 창
+export class ConfirmModal extends Modal {
+	constructor(app: App, private options: ConfirmOptions) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.setTitle(this.options.title);
+		this.contentEl.createEl("p", { text: this.options.text });
+		new Setting(this.contentEl)
+			.addButton((b) => b.setButtonText("취소").onClick(() => this.close()))
+			.addButton((b) =>
+				b
+					.setButtonText(this.options.confirmText)
+					.setWarning()
+					.onClick(() => {
+						this.options.onConfirm();
+						this.close();
+					}),
+			);
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
 }

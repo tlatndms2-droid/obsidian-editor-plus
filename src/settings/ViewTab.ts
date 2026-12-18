@@ -1,4 +1,4 @@
-import { App, Menu, Modal, Setting, setIcon } from "obsidian";
+import { Menu, setIcon } from "obsidian";
 import type EditorPlusPlugin from "../main";
 import { getViewValue, setViewValue, ViewValue } from "../view/viewValues";
 import {
@@ -7,6 +7,7 @@ import {
 	addSection,
 	bindChoice,
 	ChoiceField,
+	ConfirmModal,
 	fillChoiceOptions,
 	NumberField,
 	RowContext,
@@ -241,7 +242,14 @@ function renderToolRow(
 	const resetButton = row.createEl("button", { cls: "ep-tool-button ep-reset-all" });
 	setIcon(resetButton.createSpan(), "rotate-ccw");
 	resetButton.createSpan({ text: "전체 기본값" });
-	resetButton.addEventListener("click", () => new ConfirmResetModal(plugin.app, resetAll).open());
+	resetButton.addEventListener("click", () =>
+		new ConfirmModal(plugin.app, {
+			title: "보기 설정을 모두 기본값으로 되돌릴까요?",
+			text: "모든 항목이 테마 기본값으로 돌아가요. 노트 파일은 바뀌지 않아요.",
+			confirmText: "되돌리기",
+			onConfirm: resetAll,
+		}).open(),
+	);
 }
 
 // 위 삼각형은 첫 줄 들여쓰기, 아래 삼각형은 들여쓰기 폭 (UI 문서 03쪽 2번)
@@ -320,31 +328,5 @@ function renderInlineMarks(el: HTMLElement, text: string): void {
 		if (part.startsWith("**") && part.endsWith("**") && part.length > 4) el.createEl("strong", { text: part.slice(2, -2) });
 		else if (part.startsWith("==") && part.endsWith("==") && part.length > 4) el.createEl("mark", { text: part.slice(2, -2) });
 		else if (part) el.appendText(part);
-	}
-}
-
-class ConfirmResetModal extends Modal {
-	constructor(app: App, private onConfirm: () => void) {
-		super(app);
-	}
-
-	onOpen(): void {
-		this.setTitle("보기 설정을 모두 기본값으로 되돌릴까요?");
-		this.contentEl.createEl("p", { text: "모든 항목이 테마 기본값으로 돌아가요. 노트 파일은 바뀌지 않아요." });
-		new Setting(this.contentEl)
-			.addButton((b) => b.setButtonText("취소").onClick(() => this.close()))
-			.addButton((b) =>
-				b
-					.setButtonText("되돌리기")
-					.setWarning()
-					.onClick(() => {
-						this.onConfirm();
-						this.close();
-					}),
-			);
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
 	}
 }

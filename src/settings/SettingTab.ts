@@ -1,5 +1,6 @@
 import { App, PluginSettingTab } from "obsidian";
 import type EditorPlusPlugin from "../main";
+import { createToolbarTabState, renderToolbarTab } from "./ToolbarTab";
 import { renderViewTab } from "./ViewTab";
 
 export type SettingTabId = "view" | "toolbar" | "color";
@@ -12,6 +13,8 @@ const TABS: { id: SettingTabId; label: string }[] = [
 
 export class EditorPlusSettingTab extends PluginSettingTab {
 	private activeTab: SettingTabId = "view";
+	private toolbarState = createToolbarTabState();
+	private unsubscribeToolbars: (() => void) | null = null;
 
 	constructor(app: App, private plugin: EditorPlusPlugin) {
 		super(app, plugin);
@@ -22,8 +25,10 @@ export class EditorPlusSettingTab extends PluginSettingTab {
 		this.activeTab = tab;
 	}
 
-	display(): void {
+	display(flashIndex?: number): void {
 		const { containerEl } = this;
+		// 툴바 목록을 고칠 때마다 다시 그리므로, 보던 자리를 잃지 않게 스크롤을 남긴다.
+		const scrollTop = containerEl.scrollTop;
 		containerEl.empty();
 		containerEl.addClass("editor-plus-settings");
 		// 설정 창은 따로 뜬 창일 수 있어서, 그 창에도 보기 설정을 입혀 미리보기가 같은 값으로 보이게 한다.
@@ -45,12 +50,25 @@ export class EditorPlusSettingTab extends PluginSettingTab {
 			});
 		}
 
-		this.renderTabBody(body);
+		this.renderTabBody(body, flashIndex);
+		containerEl.scrollTop = scrollTop;
+
+		if (!this.unsubscribeToolbars) {
+			this.unsubscribeToolbars = this.plugin.onToolbarsChange((toolbarId, flash) => {
+				if (this.activeTab === "toolbar" && toolbarId === this.toolbarState.toolbar) this.display(flash);
+			});
+		}
 	}
 
-	// 툴바·색 탭 내용은 2·5단계에서 채운다.
-	private renderTabBody(body: HTMLElement): void {
+	hide(): void {
+		this.unsubscribeToolbars?.();
+		this.unsubscribeToolbars = null;
+	}
+
+	// 색 탭 내용은 5단계에서 채운다.
+	private renderTabBody(body: HTMLElement, flashIndex?: number): void {
 		body.setAttr("data-tab", this.activeTab);
 		if (this.activeTab === "view") renderViewTab(body, this.plugin, () => this.display());
+		if (this.activeTab === "toolbar") renderToolbarTab(body, this.plugin, this.toolbarState, () => this.display(), flashIndex);
 	}
 }

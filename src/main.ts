@@ -1,7 +1,10 @@
 import { Notice, Plugin } from "obsidian";
-import { createDefaultSettings, createSaveRequester, mergeWithDefaults, Settings } from "./settings/data";
+import { createDefaultSettings, createSaveRequester, mergeWithDefaults, Settings, ToolItem } from "./settings/data";
 import { EditorPlusSettingTab, SettingTabId } from "./settings/SettingTab";
 import { applyViewVars, clearViewVars } from "./view/cssVars";
+import type { ToolbarId } from "./toolbar/model";
+
+export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
 // app.setting은 공개 API가 아니어서 타입이 없다. 쓰는 곳을 이 파일 한 곳에 모은다.
 interface SettingWindow {
@@ -15,6 +18,8 @@ export default class EditorPlusPlugin extends Plugin {
 	private settingTab!: EditorPlusSettingTab;
 	// 보기 설정을 입힐 창들. 설정 창과 떼어 낸 창은 body가 따로라 각각 입혀야 한다.
 	private viewDocuments = new Set<Document>();
+	// 툴바 구성이 바뀌면 설정 탭과 두 툴바가 다시 그린다.
+	private toolbarListeners = new Set<ToolbarListener>();
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -52,6 +57,23 @@ export default class EditorPlusPlugin extends Plugin {
 	// 값이 바뀔 때마다 CSS 변수만 바꾼다. 노트를 다시 그리지 않아 끄는 동안에도 가볍다.
 	applyView(): void {
 		for (const doc of this.viewDocuments) applyViewVars(this.settings.view, doc.body);
+	}
+
+	onToolbarsChange(listener: ToolbarListener): () => void {
+		this.toolbarListeners.add(listener);
+		return () => this.toolbarListeners.delete(listener);
+	}
+
+	toolbarsChanged(toolbarId: ToolbarId, flashIndex?: number): void {
+		this.requestSave();
+		for (const listener of this.toolbarListeners) listener(toolbarId, flashIndex);
+	}
+
+	// 도구는 툴바 끝에 넣고, 새 버튼을 깜빡이게 한다.
+	addTool(toolbarId: ToolbarId, item: ToolItem): void {
+		const list = this.settings.toolbars[toolbarId];
+		list.push(item);
+		this.toolbarsChanged(toolbarId, list.length - 1);
 	}
 
 	async loadSettings(): Promise<void> {
