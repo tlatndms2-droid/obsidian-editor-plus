@@ -568,6 +568,8 @@ body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
 }
 .markdown-rendered ol.ep-letter-list.ep-upper-alpha {
 	list-style-type: upper-alpha;
+}
+
 /* ───── 5단계: 색 버튼 · 색 목록 팝업 · 서식 브러시 ───── */
 .ep-tb-color-stack {
 	display: inline-flex;
@@ -743,6 +745,8 @@ body.ep-brush-hl .ep-tb-button[data-command="editor-plus:highlight-color"] {
 }
 .ep-cp-hex.is-invalid {
 	border-color: var(--text-error);
+}
+
 /* ───── 드래그 툴바 (UI 문서 09쪽): 선택 아래에 뜨는 떠 있는 막대 ───── */
 
 .ep-drag-toolbar {
