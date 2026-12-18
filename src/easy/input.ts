@@ -1,5 +1,5 @@
-import { Prec } from "@codemirror/state";
-import { EditorView, keymap, ViewPlugin, ViewUpdate } from "@codemirror/view";
+import type { Transaction } from "@codemirror/state";
+import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import type { ColorEntry } from "../settings/data";
 import { DotKind, inCode, isLivePreview } from "./live";
 import { closesMark, delimiterBefore, findMarks, MarkKind } from "./syntax";
@@ -90,9 +90,22 @@ class ColorMenu {
 				onDone();
 			}
 		};
+		// Obsidian이 Esc를 창(window) 단계에서 받아 문서로 내려보내지 않으므로 창 단계에서 받는다.
+		const win = doc.defaultView ?? window;
+		const onKeyDown = (evt: KeyboardEvent) => {
+			if (evt.key !== "Escape") return;
+			evt.preventDefault();
+			evt.stopPropagation();
+			this.close();
+			onDone();
+		};
 		doc.addEventListener("pointerdown", onPointerDown, true);
+		win.addEventListener("keydown", onKeyDown, true);
 		this.el = el;
-		this.cleanup = () => doc.removeEventListener("pointerdown", onPointerDown, true);
+		this.cleanup = () => {
+			doc.removeEventListener("pointerdown", onPointerDown, true);
+			win.removeEventListener("keydown", onKeyDown, true);
+		};
 	}
 
 	close(): void {
@@ -128,6 +141,12 @@ class ColorMenu {
 	}
 }
 
+// 글자를 쳐서 생긴 거래. Obsidian은 _를 짝으로 넣고(_|_) 두 번째 _는 글을 바꾸지 않고 커서만 넘기므로
+// 글이 바뀌지 않은 입력 거래도 본다.
+function isTyping(tr: Transaction): boolean {
+	return tr.isUserEvent("input") && !tr.isUserEvent("input.paste") && !tr.isUserEvent("input.drop");
+}
+
 // 편집기마다 하나: 색 메뉴와 "기호를 쳐서 연 메뉴"의 상태를 갖는다.
 export class EasyInput {
 	private menu = new ColorMenu();
@@ -156,7 +175,7 @@ export class EasyInput {
 		if (this.target && update.docChanged) this.target.openerPos = update.changes.mapPos(this.target.openerPos, 1);
 		if (this.target?.typed) this.followTyped(update);
 		else if (this.target && (update.docChanged || update.selectionSet)) this.closeMenu();
-		if (!this.target && update.docChanged) this.watchTyping(update);
+		if (!this.target) this.watchTyping(update);
 	}
 
 	destroy(): void {
@@ -165,7 +184,7 @@ export class EasyInput {
 
 	// 기호 하나를 막 쳤으면(여는 기호) 메뉴를 띄운다.
 	private watchTyping(update: ViewUpdate): void {
-		if (!update.transactions.some((tr) => tr.isUserEvent("input.type"))) return;
+		if (!update.transactions.some(isTyping)) return;
 		const state = update.state;
 		if (!isLivePreview(state) || !state.selection.main.empty) return;
 		const head = state.selection.main.head;
@@ -195,7 +214,7 @@ export class EasyInput {
 			this.closeMenu();
 			return;
 		}
-		if (!update.docChanged) return;
+		if (!update.transactions.some(isTyping)) return;
 		if (/^\s/.test(state.sliceDoc(afterOpener, afterOpener + 1))) {
 			this.closeMenu();
 			return;
@@ -212,14 +231,5 @@ export class EasyInput {
 
 export function easyInputExtension(colors: EasyColors) {
 	const plugin = ViewPlugin.define((view) => new EasyInput(view, colors));
-	// 메뉴가 떠 있을 때 Esc는 메뉴만 닫는다(다른 Esc 동작보다 먼저).
-	const escape = Prec.highest(
-		keymap.of([
-			{
-				key: "Escape",
-				run: (view) => view.plugin(plugin)?.closeMenu() ?? false,
-			},
-		]),
-	);
-	return { plugin, extension: [plugin, escape] };
+	return { plugin, extension: [plugin] };
 }
