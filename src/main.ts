@@ -45,10 +45,7 @@ export default class EditorPlusPlugin extends Plugin {
 
 		this.settingTab = new EditorPlusSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
-		this.registerEditorExtension(dragToolbarExtension(this));
-
-		new TopToolbars(this).load();
-
+		// 툴바는 처음 그릴 때 명령 아이콘을 읽으므로, 툴바에 들어갈 수 있는 명령을 먼저 등록한다.
 		this.addCommand({
 			id: "open-view-settings",
 			name: "보기 설정 열기",
@@ -59,10 +56,12 @@ export default class EditorPlusPlugin extends Plugin {
 			name: "툴바 설정 열기",
 			callback: () => this.openSettings("toolbar"),
 		});
-
 		registerAlign(this);
 		registerNumberStyle(this);
 		registerListCycle(this);
+		this.registerEditorExtension(dragToolbarExtension(this));
+
+		new TopToolbars(this).load();
 	}
 
 	onunload(): void {

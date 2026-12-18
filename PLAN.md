@@ -108,7 +108,7 @@ type ToolItem =
 - `toolbar/render.ts`: 버튼·묶음 ▾·구분선 그리기, 이름 풍선(0.5초)
 - **완료 기준**(05·06쪽): 설정에서 아이콘 있는 명령은 바로, 없는 명령은 아이콘 창을 거쳐 들어가고, 끌어서 순서·묶음을 바꾸면 "지금 모습" 줄이 바로 바뀐다.
 
-### 3단계 · 위 고정 툴바 (2단계 뒤) — PR #4 열림
+### 3단계 · 위 고정 툴바 (2단계 뒤) — 완료, main (PR #4, #6으로 합침)
 - 열린 Markdown 탭마다 `.view-content` 위에 붙이기, 탭을 닫거나 플러그인을 끄면 떼기
 - 편집 모드에서만 보이고 읽기 모드에서는 숨김
 - 켜짐 상태: 커서 자리의 굵게·기울임 등 (CM6 문법 트리)
@@ -116,33 +116,33 @@ type ToolItem =
 - + → AddToolModal(위 고정 툴바로), 버튼 오른쪽 클릭 메뉴
 - **완료 기준**(08쪽): 그림 그대로 보이고, 창을 좁히면 ⋯로 들어가고, 읽기 모드로 바꾸면 사라진다.
 
-### 4단계 · 드래그 툴바 (2단계 뒤, 3단계와 동시에) — PR #5 열림
+### 4단계 · 드래그 툴바 (2단계 뒤, 3단계와 동시에) — 완료, main (PR #5, #6으로 합침)
 - CM6 ViewPlugin: mouseup / Shift 키를 뗄 때 선택이 있으면 `coordsAtPos`로 선택 아래에 띄움
 - 아래 공간이 없으면 선택 위로. 스크롤을 따라가고 화면 밖이면 숨김
 - 사라지는 때: 입력, Esc(선택은 남김), 선택 풀림, 도구가 하나도 없음
 - Claudian 칸(선택 위)과 겹치지 않는지 확인
 - **완료 기준**(09쪽): 끄는 동안은 안 뜨고, 놓으면 선택 아래에 뜨고, 위 네 경우에 사라진다.
 
-### 5단계 · 색과 서식 브러시 (2단계의 render 뒤) — PR #3 열림
+### 5단계 · 색과 서식 브러시 (2단계의 render 뒤) — 완료, main (PR #3, #6으로 합침)
 - 색 탭: 목록(끌기·이름·✕), 색 추가 → 색 고르기 창, 기본 색으로
 - 색 버튼: 누르면 색 목록 팝업(색 지우기 · 색 등록 › → 색 탭), 고르면 적용하고 막대 색을 마지막 색으로
 - 표기: easy markdown 설정을 따름 (아래 "확인할 것" 1)
 - 서식 브러시: 같은 버튼 두 번 → 켜짐(테두리), 켜진 동안 고르면 바로 칠하고 드래그 툴바는 안 띄움, Esc나 다시 누르면 끔
 - **완료 기준**(07·10쪽): 같은 색 목록이 글자색·하이라이트에 나오고, 브러시로 세 곳을 연달아 칠한 뒤 Esc로 끈다.
 
-### 6단계 · 편집 도구 (0단계 뒤, 동시에) — PR #2 열림
+### 6단계 · 편집 도구 (0단계 뒤, 동시에) — 완료, main (PR #2, #6으로 합침)
 - `align.ts`: 줄 끝 `%%center%%`(left/right/justify) 붙이기·바꾸기·빼기, CM6 줄 장식, 읽기 모드 처리. 정렬 묶음 기본 구성
 - `numberStyle.ts`: `a.` `i.` `A.` 입력 시 목록으로 그리기, Enter로 이어 쓰기, 목록 전체 스타일 바꾸기 메뉴
 - `listCycle.ts`: 고른 줄·커서 목록을 • → 1. → ☐ 차례로. 체크한 줄은 체크 유지
 - 순수 함수는 vitest로 먼저 테스트
 - **완료 기준**(11쪽): 세 도구를 툴바에 넣었을 때 그림대로 동작하고, 노트에 남는 글이 문서와 같다.
 
-### 7단계 · 목록 키보드 동작 (0단계 뒤, 동시에) — PR #1 열림
+### 7단계 · 목록 키보드 동작 (0단계 뒤, 동시에) — 완료, main (PR #1, #6으로 합침)
 - Tab / Shift+Tab, Ctrl+Shift+↑↓, Ctrl+↑↓ 접기, Enter 동작, Ctrl+A 두 단계, 커서가 글머리 앞으로 가지 않게
 - outliner 플러그인과 키가 겹치므로, 이 단계를 확인할 때 outliner를 끈다
 - **완료 기준**(12쪽): 하위 항목이 함께 움직이고, 키 표의 동작이 모두 된다.
 
-### 8단계 · 마무리 — 3~7단계 PR이 모두 합쳐진 뒤
+### 8단계 · 마무리 — 3~7단계 PR이 모두 합쳐진 뒤 — PR 열림
 - 다크 테마에서도 툴바·팝업이 자연스러운지 확인(색 변수만 썼는지)
 - 플러그인 끄기 → 넣은 모양이 빠지고, 다시 켜면 돌아오는지
 - editor-width-slider 삭제, outliner 끄기 (사용자가 직접)
@@ -191,11 +191,14 @@ type ToolItem =
 | 0 뼈대 | 완료 | main |
 | 1 보기 설정 | 완료 | main |
 | 2 툴바 핵심 | 완료 | main |
-| 3 위 고정 툴바 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/4 |
-| 4 드래그 툴바 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/5 |
-| 5 색·브러시 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/3 |
-| 6 편집 도구 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/2 (툴바 확인은 3·4 합친 뒤) |
-| 7 목록 키보드 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/1 |
-| 8 마무리 | 대기 | 3~7 합친 뒤 |
+| 3 위 고정 툴바 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/4 |
+| 4 드래그 툴바 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/5 |
+| 5 색·브러시 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/3 |
+| 6 편집 도구 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/2 |
+| 7 목록 키보드 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/1 |
+| 8 마무리 | PR 열림 | branch `step8-finish` |
 
-합치기: PR끼리 `src/main.ts`·`styles.css`가 겹쳐서, 다섯 브랜치를 충돌을 푼 상태로 합친 PR #6(https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/6)을 열었다. #6을 "Create a merge commit"으로 합치면 #1~#5도 합쳐짐으로 바뀐다. #6에서 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 연결했다. 남은 확인: 6단계 도구를 툴바에서 눌러 보기, `a.` `i.` `A.` 목록에서 7단계 키 동작.
+합치기: PR끼리 `src/main.ts`·`styles.css`가 겹쳐서, 다섯 브랜치를 충돌을 푼 상태로 합친 PR #6(https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/6)으로 main에 합쳤다(#1~#5도 합쳐짐). #6에서 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 연결했고, 실제 마우스·키 검수에서 나온 `a.` 목록 키, 목록 전환 하위 번호, 글자 목록 옮기기 번호를 고쳤다.
+
+8단계 확인(2026-12-18): 다크 테마에서 위·드래그 툴바, 색 팝업, 설정 세 탭이 자연스럽다(직접 쓴 색은 색 고르기 판의 그라데이션뿐). 플러그인을 끄면 툴바·글머리 모양·정렬·CSS 변수·명령이 모두 빠지고 켜면 돌아온다. 1~7단계 완료 기준을 실제 마우스·키로 다시 확인했다. 껐다 켤 때 툴바에 넣은 편집 도구 아이콘이 물음표로 나오던 것을 고쳤다(명령을 툴바보다 먼저 등록).
+남은 일(사용자): 실제 볼트에서 editor-width-slider 삭제, outliner 끄기.
