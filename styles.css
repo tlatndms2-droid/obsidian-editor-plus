@@ -301,6 +301,38 @@ body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
 	}
 }
 
+/* ───── 위 고정 툴바 (UI 문서 08쪽: 탭 아래 36px 한 줄) ───── */
+
+.ep-top-toolbar {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 2px;
+	height: 36px;
+	padding: 0 10px;
+	flex: none;
+	overflow: hidden;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+}
+.ep-top-toolbar > * {
+	flex: none;
+}
+/* 읽기 모드에서는 숨김. Obsidian이 탭 내용 요소에 data-mode를 단다. */
+.workspace-leaf-content[data-mode="preview"] > .ep-top-toolbar {
+	display: none;
+}
+.ep-top-toolbar .ep-overflow-hidden {
+	display: none;
+}
+.ep-toolbar .ep-tb-button.is-active {
+	background: hsla(var(--interactive-accent-hsl), 0.15);
+	color: var(--text-accent);
+}
+.ep-toolbar .ep-tb-button.ep-top-plus {
+	color: var(--interactive-accent);
+}
+
 /* ───── 툴바 탭 (UI 문서 05쪽) ───── */
 
 .ep-seg {
