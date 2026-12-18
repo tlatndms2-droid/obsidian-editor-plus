@@ -4,6 +4,7 @@ import type EditorPlusPlugin from "../main";
 import type { Settings } from "../settings/data";
 import { easyInputExtension, EasyColors } from "./input";
 import { DotKind, livePreviewExtension } from "./live";
+import { muteObsidianHighlightSuggest } from "./obsidianHighlightSuggest";
 import { processReading } from "./reading";
 import { applyColor, convertLegacyNote, findMarkAround, MarkKind, wrapMark } from "./syntax";
 
@@ -38,6 +39,10 @@ export function registerEasyMarkdown(plugin: EditorPlusPlugin): void {
 
 	plugin.registerEditorExtension([livePreviewExtension(openMenu), input.extension]);
 	plugin.registerMarkdownPostProcessor((el) => processReading(el));
+	// 하이라이트 색은 editor-plus 색 메뉴가 고르므로, Obsidian 자체 하이라이트 색 제안은 켜져 있는 동안 막는다.
+	// workspace.editorSuggest는 공개 API가 아니어서 타입이 없다.
+	const editorSuggest = (plugin.app.workspace as unknown as { editorSuggest?: { suggests?: object[] } }).editorSuggest;
+	plugin.register(muteObsidianHighlightSuggest(editorSuggest?.suggests));
 
 	const viewOf = (editor: Editor) => (editor as unknown as { cm?: EditorView }).cm ?? null;
 	const markCommand = (id: string, name: string, kind: MarkKind, keys: Hotkey[]) =>
