@@ -20,6 +20,8 @@ export const TOOLBAR_LABELS: Record<ToolbarId, string> = {
 // 5단계에서 editor-plus가 만들 색 도구 명령. 그전까지는 "없는 명령"으로 보인다.
 export const TEXT_COLOR_COMMAND = "editor-plus:text-color";
 export const HIGHLIGHT_COLOR_COMMAND = "editor-plus:highlight-color";
+// 9단계: 밑줄 기본색을 고르는 도구. 기본 구성에는 없고 도구 추가 창에서 넣는다.
+export const UNDERLINE_COLOR_COMMAND = "editor-plus:underline-color";
 
 function command(commandId: string, name: string, icon?: string): CommandTool {
 	return icon ? { type: "command", commandId, name, icon } : { type: "command", commandId, name };

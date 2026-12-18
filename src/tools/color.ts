@@ -1,14 +1,19 @@
 import { Editor, Notice, setIcon, setTooltip } from "obsidian";
 import type EditorPlusPlugin from "../main";
 import type { ColorEntry } from "../settings/data";
-import { HIGHLIGHT_COLOR_COMMAND, TEXT_COLOR_COMMAND } from "../toolbar/model";
-import { applyColor, Change, clearColor, ColorKind } from "./colorSyntax";
+import { HIGHLIGHT_COLOR_COMMAND, TEXT_COLOR_COMMAND, UNDERLINE_COLOR_COMMAND } from "../toolbar/model";
+import { applyColor, Change, clearColor, MarkKind } from "../easy/syntax";
 
-const COMMAND_OF: Record<ColorKind, string> = { fg: TEXT_COLOR_COMMAND, hl: HIGHLIGHT_COLOR_COMMAND };
-const LABEL_OF: Record<ColorKind, string> = { fg: "글자색", hl: "하이라이트" };
+// 툴바 색 도구는 Easy Markdown 새 표기(!!#hex:글!! ==#hex:글== __#hex:글__)로 칠한다.
+export type ColorKind = MarkKind;
+const KINDS: ColorKind[] = ["fg", "hl", "ul"];
+
+const COMMAND_OF: Record<ColorKind, string> = { fg: TEXT_COLOR_COMMAND, hl: HIGHLIGHT_COLOR_COMMAND, ul: UNDERLINE_COLOR_COMMAND };
+const LABEL_OF: Record<ColorKind, string> = { fg: "글자색", hl: "하이라이트", ul: "밑줄" };
+const ICON_OF: Record<ColorKind, string> = { fg: "baseline", hl: "highlighter", ul: "underline" };
 // 색 버튼의 막대 색. 툴바는 3·4단계가 그리므로, 버튼을 다시 그리지 않고 변수만 바꾼다.
-const BAR_VAR: Record<ColorKind, string> = { fg: "--ep-last-fg", hl: "--ep-last-hl" };
-const BRUSH_CLASS: Record<ColorKind, string> = { fg: "ep-brush-fg", hl: "ep-brush-hl" };
+const BAR_VAR: Record<ColorKind, string> = { fg: "--ep-last-fg", hl: "--ep-last-hl", ul: "--ep-last-ul" };
+const BRUSH_CLASS: Record<ColorKind, string> = { fg: "ep-brush-fg", hl: "ep-brush-hl", ul: "ep-brush-ul" };
 const POPUP_OPEN_CLASS = "is-color-open";
 
 export type BrushListener = (brush: ColorKind | null) => void;
@@ -24,11 +29,11 @@ export class ColorTools {
 	constructor(private plugin: EditorPlusPlugin) {}
 
 	load(): void {
-		for (const kind of ["fg", "hl"] as ColorKind[]) {
+		for (const kind of KINDS) {
 			this.plugin.addCommand({
 				id: COMMAND_OF[kind].replace("editor-plus:", ""),
 				name: LABEL_OF[kind],
-				icon: kind === "fg" ? "baseline" : "highlighter",
+				icon: ICON_OF[kind],
 				callback: () => this.press(kind),
 			});
 		}
@@ -56,7 +61,7 @@ export class ColorTools {
 
 	// 막대 색 변수. 보기 설정처럼 창마다(body마다) 입힌다.
 	applyBarColors(body: HTMLElement): void {
-		for (const kind of ["fg", "hl"] as ColorKind[]) {
+		for (const kind of KINDS) {
 			const color = this.lastColor(kind);
 			if (color) body.style.setProperty(BAR_VAR[kind], color.hex);
 			else body.style.removeProperty(BAR_VAR[kind]);
@@ -64,11 +69,12 @@ export class ColorTools {
 	}
 
 	clearBarColors(body: HTMLElement): void {
-		for (const kind of ["fg", "hl"] as ColorKind[]) body.style.removeProperty(BAR_VAR[kind]);
+		for (const kind of KINDS) body.style.removeProperty(BAR_VAR[kind]);
 		body.removeClasses(Object.values(BRUSH_CLASS));
 	}
 
-	// 버튼 한 번: 색 목록. 목록이 열린 채 또 누르면(두 번) 브러시 켜기. 브러시가 켜진 버튼을 누르면 끄기.
+	// 버튼 한 번: 색 목록. 고른 색은 고른 글에 칠하고, 그 종류의 Easy Markdown 기본색이 된다.
+	// 목록이 열린 채 또 누르면(두 번) 브러시 켜기. 브러시가 켜진 버튼을 누르면 끄기.
 	private press(kind: ColorKind): void {
 		const button = this.takePressedButton(kind);
 		if (this.brush === kind) {
@@ -181,6 +187,8 @@ export class ColorTools {
 	private paint(kind: ColorKind, color: ColorEntry): void {
 		this.plugin.settings.lastColor[kind] = color.id;
 		this.plugin.colorsChanged();
+		// 고른 글이 없으면 기본색만 바꾼다(다음에 기호·단축키로 쓸 색).
+		if (!this.activeEditor()?.somethingSelected()) return;
 		this.editSelection((line, from, to) => applyColor(line, from, to, kind, color.hex), "한 줄 안의 글을 골라 주세요.");
 	}
 
