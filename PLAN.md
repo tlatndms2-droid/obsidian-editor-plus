@@ -116,7 +116,7 @@ type ToolItem =
 - + → AddToolModal(위 고정 툴바로), 버튼 오른쪽 클릭 메뉴
 - **완료 기준**(08쪽): 그림 그대로 보이고, 창을 좁히면 ⋯로 들어가고, 읽기 모드로 바꾸면 사라진다.
 
-### 4단계 · 드래그 툴바 (2단계 뒤, 3단계와 동시에) — 진행 중, 워크트리
+### 4단계 · 드래그 툴바 (2단계 뒤, 3단계와 동시에) — PR #5 열림
 - CM6 ViewPlugin: mouseup / Shift 키를 뗄 때 선택이 있으면 `coordsAtPos`로 선택 아래에 띄움
 - 아래 공간이 없으면 선택 위로. 스크롤을 따라가고 화면 밖이면 숨김
 - 사라지는 때: 입력, Esc(선택은 남김), 선택 풀림, 도구가 하나도 없음
@@ -192,8 +192,10 @@ type ToolItem =
 | 1 보기 설정 | 완료 | main |
 | 2 툴바 핵심 | 완료 | main |
 | 3 위 고정 툴바 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/4 |
-| 4 드래그 툴바 | 진행 중 | 워크트리 → PR 예정 |
+| 4 드래그 툴바 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/5 |
 | 5 색·브러시 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/3 |
 | 6 편집 도구 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/2 (툴바 확인은 3·4 합친 뒤) |
 | 7 목록 키보드 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/1 |
 | 8 마무리 | 대기 | 3~7 합친 뒤 |
+
+합칠 때 주의: PR끼리 `src/main.ts`·`styles.css`에 각자 줄을 더해서, 하나를 합치면 나머지에 충돌이 난다. 다섯 브랜치를 줄을 모두 살리는 방식으로 합친 상태에서 타입 검사·vitest 91개·빌드가 통과했다(2026-12-18). 합친 뒤 할 일: 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 `plugin.isBrushOn()` 연결(5·4단계), 6단계 도구를 툴바에서 확인.
