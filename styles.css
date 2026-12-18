@@ -766,3 +766,179 @@ body.ep-brush-hl .ep-tb-button[data-command="editor-plus:highlight-color"] {
 .ep-drag-toolbar .ep-tb-add {
 	color: var(--interactive-accent);
 }
+
+/* ───── 9단계: Easy Markdown ───── */
+/* 색은 요소마다 --ep-em으로 받는다(노트에 적힌 #색코드). */
+.ep-em-fg {
+	color: var(--ep-em);
+}
+.ep-em-hl,
+.ep-em-hl.cm-highlight,
+mark.ep-em-hl {
+	background-color: color-mix(in srgb, var(--ep-em) 30%, transparent);
+	color: inherit;
+	border-radius: 3px;
+}
+body.ep-em-hl-half .ep-em-hl,
+.ep-em-hl.ep-em-half {
+	background-color: transparent;
+	background-image: linear-gradient(transparent 55%, color-mix(in srgb, var(--ep-em) 45%, transparent) 55%);
+	border-radius: 0;
+}
+/* 편집 화면에서는 꾸밈이 ● 앞뒤로 여러 조각이 되므로 모서리를 둥글리지 않는다. */
+.cm-line .ep-em-hl {
+	border-radius: 0;
+}
+/* Obsidian 기본 하이라이트(노란 배경)는 색 하이라이트 안팎에서 지운다. */
+.cm-s-obsidian .ep-em-hl span.cm-highlight,
+.cm-s-obsidian .ep-em-hl span.cm-formatting-highlight,
+.cm-s-obsidian span.cm-highlight:has(.ep-em-hl),
+.cm-s-obsidian span.cm-formatting-highlight:has(.ep-em-hl) {
+	background-color: transparent;
+}
+/* __는 밑줄 전용: Obsidian이 굵게로 그리는 것을 되돌린다. */
+.ep-em-ul,
+strong.ep-em-ul {
+	font-weight: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--ep-em);
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 0.25em;
+}
+.cm-strong:has(> .ep-em-ul),
+.ep-em-ul > .cm-strong {
+	font-weight: var(--font-weight, normal);
+}
+
+/* ● : 편집 화면에서 #색코드: 자리 */
+.ep-em-dot {
+	display: inline-block;
+	width: 0.7em;
+	height: 0.7em;
+	margin: 0 0.15em;
+	border-radius: 50%;
+	background: var(--ep-em-dot);
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+	vertical-align: 0.05em;
+	cursor: pointer;
+}
+
+/* 윗주 {단어|뜻}: 사용자 볼트의 'ruby 작은글씨' 스니펫과 같은 모양 */
+ruby.ep-em-ruby {
+	display: inline-block;
+	position: relative;
+	text-indent: 0;
+	padding-top: 0.9em;
+	text-decoration: underline;
+	text-decoration-color: var(--ep-em, #fa9898);
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 0.25em;
+	cursor: text;
+}
+ruby.ep-em-ruby rt {
+	position: absolute;
+	left: 0;
+	top: 0;
+	white-space: nowrap;
+	font-size: 0.75em;
+	line-height: 1.1;
+	color: var(--text-muted);
+	text-decoration: none;
+}
+
+/* 툴팁 {단어?설명} */
+.ep-em-tip {
+	position: relative;
+	display: inline-block;
+	text-decoration: underline dotted var(--ep-em, var(--text-accent));
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 0.25em;
+	cursor: help;
+}
+.ep-em-tip-bubble {
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + 4px);
+	z-index: 20;
+	white-space: nowrap;
+	padding: 2px 8px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 6px;
+	background: var(--background-primary);
+	box-shadow: var(--shadow-s);
+	color: var(--text-normal);
+	font-size: 0.8em;
+	line-height: 1.5;
+	text-decoration: none;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.1s;
+}
+.ep-em-tip:hover .ep-em-tip-bubble {
+	opacity: 1;
+}
+
+/* 진행 막대 {70%} */
+.ep-em-progress {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	vertical-align: middle;
+	cursor: pointer;
+}
+.ep-em-bar {
+	display: inline-block;
+	width: 8em;
+	height: 0.6em;
+	border-radius: 999px;
+	background: var(--background-modifier-border);
+	overflow: hidden;
+}
+.ep-em-fill {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: #fa9898;
+}
+.ep-em-num {
+	color: var(--text-muted);
+	font-size: 0.85em;
+	font-variant-numeric: tabular-nums;
+}
+
+/* 색 메뉴 */
+.ep-em-menu {
+	position: fixed;
+	z-index: var(--layer-menu);
+	min-width: 150px;
+}
+.ep-em-menu-title {
+	padding: 2px 8px 4px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+.ep-em-menu-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.ep-em-menu-dot {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	flex: none;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.ep-em-menu-dot.is-empty {
+	box-shadow: inset 0 0 0 1px var(--text-faint);
+}
+
+/* 밑줄 색 버튼 막대 */
+.ep-tb-button[data-command="editor-plus:underline-color"] .ep-tb-color-bar {
+	background: var(--ep-last-ul, var(--text-muted));
+}
+body.ep-brush-ul .ep-tb-button[data-command="editor-plus:underline-color"] {
+	background: var(--background-modifier-active-hover);
+	color: var(--interactive-accent);
+	box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}

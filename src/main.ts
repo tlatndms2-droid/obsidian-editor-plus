@@ -10,6 +10,7 @@ import { registerListCycle } from "./tools/listCycle";
 import { registerNumberStyle } from "./tools/numberStyle";
 import { TopToolbars } from "./toolbar/TopToolbar";
 import { dragToolbarExtension } from "./toolbar/DragToolbar";
+import { applyEasyMarkdownLook, clearEasyMarkdownLook, registerEasyMarkdown } from "./easy/easyMarkdown";
 
 export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
@@ -42,6 +43,7 @@ export default class EditorPlusPlugin extends Plugin {
 		const vault = this.app.vault as unknown as { getConfig?: (key: string) => unknown };
 		this.registerEditorExtension(outlinerExtension((key) => vault.getConfig?.(key)));
 		this.colorTools.load();
+		registerEasyMarkdown(this);
 
 		this.settingTab = new EditorPlusSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
@@ -69,6 +71,7 @@ export default class EditorPlusPlugin extends Plugin {
 		for (const doc of this.viewDocuments) {
 			clearViewVars(doc.body);
 			this.colorTools.clearBarColors(doc.body);
+			clearEasyMarkdownLook(doc.body);
 		}
 		this.viewDocuments.clear();
 	}
@@ -77,6 +80,7 @@ export default class EditorPlusPlugin extends Plugin {
 		this.viewDocuments.add(doc);
 		applyViewVars(this.settings.view, doc.body);
 		this.colorTools.applyBarColors(doc.body);
+		applyEasyMarkdownLook(this.settings, doc.body);
 	}
 
 	forEachViewDocument(fn: (doc: Document) => void): void {
@@ -92,6 +96,12 @@ export default class EditorPlusPlugin extends Plugin {
 	colorsChanged(): void {
 		this.requestSave();
 		for (const doc of this.viewDocuments) this.colorTools.applyBarColors(doc.body);
+	}
+
+	// Easy Markdown 설정(하이라이트 모양)이 바뀌면 저장하고 창마다 다시 입힌다.
+	easyMarkdownChanged(): void {
+		this.requestSave();
+		for (const doc of this.viewDocuments) applyEasyMarkdownLook(this.settings, doc.body);
 	}
 
 	// 값이 바뀔 때마다 CSS 변수만 바꾼다. 노트를 다시 그리지 않아 끄는 동안에도 가볍다.
