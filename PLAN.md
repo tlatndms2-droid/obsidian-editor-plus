@@ -142,7 +142,7 @@ type ToolItem =
 - outliner 플러그인과 키가 겹치므로, 이 단계를 확인할 때 outliner를 끈다
 - **완료 기준**(12쪽): 하위 항목이 함께 움직이고, 키 표의 동작이 모두 된다.
 
-### 8단계 · 마무리 — 3~7단계 PR이 모두 합쳐진 뒤 — PR 열림
+### 8단계 · 마무리 — 3~7단계 PR이 모두 합쳐진 뒤 — 완료, main (PR #7)
 - 다크 테마에서도 툴바·팝업이 자연스러운지 확인(색 변수만 썼는지)
 - 플러그인 끄기 → 넣은 모양이 빠지고, 다시 켜면 돌아오는지
 - editor-width-slider 삭제, outliner 끄기 (사용자가 직접)
@@ -196,7 +196,7 @@ type ToolItem =
 | 5 색·브러시 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/3 |
 | 6 편집 도구 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/2 |
 | 7 목록 키보드 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/1 |
-| 8 마무리 | PR 열림 | branch `step8-finish` |
+| 8 마무리 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/7 |
 
 합치기: PR끼리 `src/main.ts`·`styles.css`가 겹쳐서, 다섯 브랜치를 충돌을 푼 상태로 합친 PR #6(https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/6)으로 main에 합쳤다(#1~#5도 합쳐짐). #6에서 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 연결했고, 실제 마우스·키 검수에서 나온 `a.` 목록 키, 목록 전환 하위 번호, 글자 목록 옮기기 번호를 고쳤다.
 
