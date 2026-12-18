@@ -3,7 +3,7 @@
 	"name": "editor-plus",
 	"version": "0.1.0",
 	"minAppVersion": "1.5.0",
-	"description": "보기 설정, 툴바, 색·서식 브러시, 목록 편집 도구",
+	"description": "보기 설정, 툴바, 색·서식 브러시, 목록 편집 도구, Easy Markdown",
 	"author": "tlatn",
 	"isDesktopOnly": true
 }
