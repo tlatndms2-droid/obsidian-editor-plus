@@ -147,3 +147,21 @@ describe("clampCursor (커서가 글머리 앞으로 가지 않게)", () => {
 		expect(clampCursor(lines, { line: 1, ch: 8 }, null)).toBeNull();
 	});
 });
+
+describe("a. i. A. 목록", () => {
+	const letters = ["a. 가", "b. 나", "\tc. 다", "d. 라"];
+	it("글머리로 알아본다", () => {
+		expect(itemContentSpan(letters, 1)).toEqual({ from: { line: 1, ch: 3 }, to: { line: 1, ch: 4 } });
+		expect(findItem(["e.g. 예시"], 0)).toBeNull();
+	});
+	it("Ctrl+Shift+↑로 하위와 함께 옮긴다", () => {
+		expect(apply(letters, moveItem(letters, { line: 1, ch: 3 }, "up"))).toEqual(["b. 나", "\tc. 다", "a. 가", "d. 라"]);
+	});
+	it("Home은 글머리 뒤로 보낸다", () => {
+		expect(clampCursor(["i. 하나"], { line: 0, ch: 0 }, null)).toEqual({ line: 0, ch: 3 });
+	});
+	it("접힌 항목에서 Enter는 다음 글자 번호", () => {
+		const edit = enterAction(["A. 가", "\tB. 나"], { line: 0, ch: 4 }, true);
+		expect(edit!.newLines[2]).toBe("B. ");
+	});
+});

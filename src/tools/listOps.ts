@@ -1,5 +1,7 @@
 // 목록 줄을 다루는 순수 함수들. 편집기 없이 줄 배열만 받아 바꿀 결과를 돌려준다(vitest로 시험).
 
+import { formatMarker, markerValue, styleOfBlock } from "./numberStyleText";
+
 export interface Pos {
 	line: number;
 	ch: number;
@@ -20,7 +22,8 @@ export interface ListPrefix {
 	end: number; // 글머리(와 체크박스, 띄어쓰기)가 끝나는 칸
 }
 
-const PREFIX_RE = /^(\s*)([-*+]|\d+[.)])(?:[ \t]+\[(.)\])?(?:[ \t]+|$)/;
+// a. i. A. 목록도 목록 키가 먹게 글자 번호를 함께 알아본다(numberStyleText와 같은 모양).
+const PREFIX_RE = /^(\s*)([-*+]|\d+[.)]|(?:[a-z]{1,2}|[ivxlcdm]+|[A-Z]{1,2})\.)(?:[ \t]+\[(.)\])?(?:[ \t]+|$)/;
 const TAB_WIDTH = 4;
 
 export function parsePrefix(line: string): ListPrefix | null {
@@ -162,7 +165,13 @@ export function moveItem(lines: string[], cursor: Pos, direction: "up" | "down")
 // 같은 단계 다음 항목의 글머리: 번호는 하나 늘리고, 체크박스는 빈 칸으로.
 function nextPrefix(p: ListPrefix): string {
 	const num = /^(\d+)([.)])$/.exec(p.marker);
-	const marker = num ? `${Number(num[1]) + 1}${num[2]}` : p.marker;
+	const letter = /^([a-zA-Z]+)\.$/.exec(p.marker);
+	let marker = p.marker;
+	if (num) marker = `${Number(num[1]) + 1}${num[2]}`;
+	else if (letter) {
+		const style = styleOfBlock([letter[1]]);
+		marker = `${formatMarker(markerValue(letter[1], style) + 1, style)}.`;
+	}
 	return `${p.indent}${marker} ${p.checkbox !== null ? "[ ] " : ""}`;
 }
 

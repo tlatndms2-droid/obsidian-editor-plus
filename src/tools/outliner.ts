@@ -1,7 +1,7 @@
 // 목록 키보드 동작(UI 문서 12쪽). outliner 플러그인 대신 맡는다.
 // Obsidian 기본 키보다 먼저 받도록 Prec.high로 단다. 목록이 아니면 false를 돌려 기본 동작에 맡긴다.
 import { foldedRanges, foldEffect, unfoldEffect } from "@codemirror/language";
-import { EditorSelection, EditorState, Extension, Prec, Text } from "@codemirror/state";
+import { EditorSelection, EditorState, Extension, Prec, Text, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import {
 	clampCursor,
@@ -118,9 +118,15 @@ function singleCursor(view: EditorView): boolean {
 	return view.state.selection.ranges.length === 1 && view.state.selection.main.empty;
 }
 
+// Obsidian의 Home 명령은 "select" 표시 없이 화면 따라가기만 붙여 커서를 옮기므로 그것도 커서 이동으로 본다.
+function isCursorMove(tr: Transaction): boolean {
+	if (tr.isUserEvent("select")) return true;
+	return tr.annotation(Transaction.userEvent) === undefined && tr.scrollIntoView;
+}
+
 // 키보드·마우스로 커서만 옮길 때 글머리 안에 들어가지 않게 한다.
 const keepCursorAfterBullet = EditorState.transactionFilter.of((tr) => {
-	if (tr.docChanged || !tr.selection || !tr.isUserEvent("select")) return tr;
+	if (tr.docChanged || !tr.selection || !isCursorMove(tr)) return tr;
 	const sel = tr.selection;
 	if (sel.ranges.length !== 1 || !sel.main.empty) return tr;
 	const doc = tr.startState.doc;
