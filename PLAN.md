@@ -108,7 +108,7 @@ type ToolItem =
 - `toolbar/render.ts`: 버튼·묶음 ▾·구분선 그리기, 이름 풍선(0.5초)
 - **완료 기준**(05·06쪽): 설정에서 아이콘 있는 명령은 바로, 없는 명령은 아이콘 창을 거쳐 들어가고, 끌어서 순서·묶음을 바꾸면 "지금 모습" 줄이 바로 바뀐다.
 
-### 3단계 · 위 고정 툴바 (2단계 뒤) — 진행 중, 워크트리
+### 3단계 · 위 고정 툴바 (2단계 뒤) — PR #4 열림
 - 열린 Markdown 탭마다 `.view-content` 위에 붙이기, 탭을 닫거나 플러그인을 끄면 떼기
 - 편집 모드에서만 보이고 읽기 모드에서는 숨김
 - 켜짐 상태: 커서 자리의 굵게·기울임 등 (CM6 문법 트리)
@@ -191,7 +191,7 @@ type ToolItem =
 | 0 뼈대 | 완료 | main |
 | 1 보기 설정 | 완료 | main |
 | 2 툴바 핵심 | 완료 | main |
-| 3 위 고정 툴바 | 진행 중 | 워크트리 → PR 예정 |
+| 3 위 고정 툴바 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/4 |
 | 4 드래그 툴바 | 진행 중 | 워크트리 → PR 예정 |
 | 5 색·브러시 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/3 |
 | 6 편집 도구 | PR 열림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/2 (툴바 확인은 3·4 합친 뒤) |
