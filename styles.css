@@ -29,3 +29,218 @@
 	border-bottom-color: var(--interactive-accent);
 	font-weight: var(--font-semibold);
 }
+
+/* ───── 보기 설정: body 클래스가 있을 때만 테마 값을 덮어쓴다 (view/cssVars.ts) ───── */
+/* 편집기(라이브 프리뷰·소스)는 .markdown-source-view .cm-*, 읽기 모드와 설정 미리보기는 .markdown-rendered */
+
+body.ep-letter-spacing .markdown-source-view.mod-cm6 .cm-content,
+body.ep-letter-spacing .markdown-rendered {
+	letter-spacing: var(--ep-letter-spacing);
+}
+
+body.ep-emphasis-scale .markdown-source-view.mod-cm6 .cm-strong,
+body.ep-emphasis-scale .markdown-source-view.mod-cm6 .cm-highlight,
+body.ep-emphasis-scale .markdown-rendered strong,
+body.ep-emphasis-scale .markdown-rendered mark {
+	font-size: var(--ep-emphasis-scale);
+}
+
+/* 문단 간격: 편집기에서는 줄(문단) 하나가 .cm-line 하나다. 목록·헤딩 줄은 각자 설정이 있어 뺀다. */
+body.ep-paragraph-gap .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-list-line):not([class*="HyperMD-header"]) {
+	padding-bottom: var(--ep-paragraph-gap);
+}
+body.ep-paragraph-gap .markdown-rendered p {
+	margin-block: var(--ep-paragraph-gap);
+}
+
+/* 들여쓰기 폭과 첫 줄 들여쓰기(눈금자). 첫 줄이 들여쓰기보다 왼쪽이면 내어쓰기가 된다. */
+body.ep-indent .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-list-line):not([class*="HyperMD-header"]):not(.HyperMD-quote):not(.HyperMD-codeblock),
+body.ep-first-line .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-list-line):not([class*="HyperMD-header"]):not(.HyperMD-quote):not(.HyperMD-codeblock),
+body.ep-indent .markdown-rendered p,
+body.ep-first-line .markdown-rendered p {
+	padding-inline-start: var(--ep-indent, 0em);
+	text-indent: calc(var(--ep-first-line, var(--ep-indent, 0em)) - var(--ep-indent, 0em));
+}
+body.ep-h1-top .markdown-source-view.mod-cm6 .HyperMD-header-1 { padding-top: var(--ep-h1-top); }
+body.ep-h1-top .markdown-rendered h1 { margin-top: var(--ep-h1-top); }
+body.ep-h1-bottom .markdown-source-view.mod-cm6 .HyperMD-header-1 { padding-bottom: var(--ep-h1-bottom); }
+body.ep-h1-bottom .markdown-rendered h1 { margin-bottom: var(--ep-h1-bottom); }
+body.ep-h2-top .markdown-source-view.mod-cm6 .HyperMD-header-2 { padding-top: var(--ep-h2-top); }
+body.ep-h2-top .markdown-rendered h2 { margin-top: var(--ep-h2-top); }
+body.ep-h2-bottom .markdown-source-view.mod-cm6 .HyperMD-header-2 { padding-bottom: var(--ep-h2-bottom); }
+body.ep-h2-bottom .markdown-rendered h2 { margin-bottom: var(--ep-h2-bottom); }
+body.ep-h3-top .markdown-source-view.mod-cm6 .HyperMD-header-3 { padding-top: var(--ep-h3-top); }
+body.ep-h3-top .markdown-rendered h3 { margin-top: var(--ep-h3-top); }
+body.ep-h3-bottom .markdown-source-view.mod-cm6 .HyperMD-header-3 { padding-bottom: var(--ep-h3-bottom); }
+body.ep-h3-bottom .markdown-rendered h3 { margin-bottom: var(--ep-h3-bottom); }
+body.ep-h4-top .markdown-source-view.mod-cm6 .HyperMD-header-4 { padding-top: var(--ep-h4-top); }
+body.ep-h4-top .markdown-rendered h4 { margin-top: var(--ep-h4-top); }
+body.ep-h4-bottom .markdown-source-view.mod-cm6 .HyperMD-header-4 { padding-bottom: var(--ep-h4-bottom); }
+body.ep-h4-bottom .markdown-rendered h4 { margin-bottom: var(--ep-h4-bottom); }
+body.ep-h5-top .markdown-source-view.mod-cm6 .HyperMD-header-5 { padding-top: var(--ep-h5-top); }
+body.ep-h5-top .markdown-rendered h5 { margin-top: var(--ep-h5-top); }
+body.ep-h5-bottom .markdown-source-view.mod-cm6 .HyperMD-header-5 { padding-bottom: var(--ep-h5-bottom); }
+body.ep-h5-bottom .markdown-rendered h5 { margin-bottom: var(--ep-h5-bottom); }
+body.ep-h6-top .markdown-source-view.mod-cm6 .HyperMD-header-6 { padding-top: var(--ep-h6-top); }
+body.ep-h6-top .markdown-rendered h6 { margin-top: var(--ep-h6-top); }
+body.ep-h6-bottom .markdown-source-view.mod-cm6 .HyperMD-header-6 { padding-bottom: var(--ep-h6-bottom); }
+body.ep-h6-bottom .markdown-rendered h6 { margin-bottom: var(--ep-h6-bottom); }
+
+body.ep-list-item-gap .markdown-source-view.mod-cm6 .HyperMD-list-line {
+	padding-top: var(--ep-list-item-gap);
+}
+body.ep-list-item-gap .markdown-rendered li + li {
+	margin-top: var(--ep-list-item-gap);
+}
+/* 상위↔하위 사이: 읽기 모드에서만 하위 목록 앞에 간격을 둔다. 편집기 줄에는 상하위 경계 정보가 없다. */
+body.ep-list-nest-gap .markdown-rendered li > ul,
+body.ep-list-nest-gap .markdown-rendered li > ol {
+	margin-top: var(--ep-list-nest-gap);
+}
+
+body.ep-quote-padding .markdown-rendered blockquote,
+body.ep-quote-padding .callout {
+	padding: var(--ep-quote-padding);
+}
+body.ep-quote-gap .markdown-rendered blockquote,
+body.ep-quote-gap .callout {
+	margin-block: var(--ep-quote-gap);
+}
+
+body.ep-layout-top .markdown-source-view.mod-cm6 .cm-sizer,
+body.ep-layout-top .markdown-preview-view .markdown-preview-sizer {
+	padding-top: var(--ep-layout-top);
+}
+body.ep-layout-bottom .markdown-source-view.mod-cm6 .cm-content,
+body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
+	padding-bottom: var(--ep-layout-bottom);
+}
+
+/* ───── 보기 설정 탭 화면 (UI 문서 03·04쪽) ───── */
+
+.ep-tool-row {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.ep-tool-spacer {
+	flex: 1;
+}
+.ep-tool-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.ep-tool-caret,
+.ep-tool-button .svg-icon {
+	--icon-size: 14px;
+	display: inline-flex;
+}
+
+.ep-ruler {
+	position: relative;
+	height: 22px;
+	margin: 12px 7px 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	user-select: none;
+}
+.ep-ruler-tick {
+	position: absolute;
+	top: 0;
+	transform: translateX(-50%);
+	line-height: 1;
+}
+.ep-ruler-handle {
+	position: absolute;
+	width: 0;
+	height: 0;
+	margin-left: -6px;
+	border-left: 6px solid transparent;
+	border-right: 6px solid transparent;
+	cursor: ew-resize;
+	touch-action: none;
+}
+.ep-ruler-first {
+	top: 6px;
+	border-top: 8px solid var(--interactive-accent);
+}
+.ep-ruler-indent {
+	top: 14px;
+	border-bottom: 8px solid var(--interactive-accent);
+}
+
+.ep-preview.markdown-preview-view {
+	margin-top: 8px;
+	padding: 10px 16px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-primary);
+	height: auto;
+	overflow: visible;
+	user-select: text;
+}
+.ep-preview-text[contenteditable="true"]:focus {
+	outline: 1px dashed var(--interactive-accent);
+	outline-offset: 2px;
+}
+
+.ep-sections {
+	margin-top: 8px;
+}
+.ep-section button.ep-section-header {
+	/* Obsidian 기본 버튼 테두리보다 앞서도록 선택자를 구체적으로 쓴다. */
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	padding: 8px 0;
+	background: transparent;
+	box-shadow: none;
+	border: none;
+	border-top: 1px solid var(--background-modifier-border);
+	border-radius: 0;
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	cursor: pointer;
+	height: auto;
+	justify-content: flex-start;
+}
+.ep-section button.ep-section-header:hover {
+	background: transparent;
+}
+.ep-section-chevron {
+	display: inline-flex;
+	--icon-size: 14px;
+}
+
+.ep-row .setting-item-control {
+	gap: 8px;
+}
+/* 값은 오른쪽 숫자칸에 보이므로 Obsidian이 슬라이더 앞에 붙이는 값 글자는 숨긴다. */
+.ep-row .slider-value {
+	display: none;
+}
+.ep-num {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+}
+.ep-num-input {
+	width: 64px;
+	text-align: right;
+}
+.ep-num-unit {
+	min-width: 1.6em;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.ep-num-input.ep-invalid {
+	border-color: var(--text-error);
+	box-shadow: 0 0 0 2px rgba(var(--color-red-rgb), 0.25);
+}
+.ep-reset.is-default {
+	opacity: 0.35;
+}
