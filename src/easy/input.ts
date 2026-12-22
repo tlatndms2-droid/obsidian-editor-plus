@@ -1,6 +1,7 @@
 import type { Transaction } from "@codemirror/state";
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import type { ColorEntry } from "../settings/data";
+import type { IsFeatureOn } from "./features";
 import { DotKind, inCode, isLivePreview } from "./live";
 import { canOpenAt, closesMark, delimiterBefore, findMarks, MarkKind } from "./syntax";
 
@@ -183,6 +184,7 @@ export class EasyInput {
 	constructor(
 		private view: EditorView,
 		private colors: EasyColors,
+		private isOn: IsFeatureOn,
 	) {}
 
 	openMenu(openerPos: number, openerLength: number, kind: DotKind, typed = false): void {
@@ -218,7 +220,7 @@ export class EasyInput {
 		const head = state.selection.main.head;
 		const line = state.doc.lineAt(head);
 		const found = delimiterBefore(line.text, head - line.from);
-		if (!found || !canOpenAt(line.text, found.from) || closesMark(line.text, head - line.from, found.kind)) return;
+		if (!found || !this.isOn(found.kind) || !canOpenAt(line.text, found.from) || closesMark(line.text, head - line.from, found.kind)) return;
 		if (inCode(state, line.from + found.from)) return;
 		// 문서가 바뀐 그 자리에서 바로 메뉴 DOM을 재면 좌표가 아직 옛것이라 한 박자 늦춘다.
 		const openerPos = line.from + found.from;
@@ -257,7 +259,7 @@ export class EasyInput {
 	}
 }
 
-export function easyInputExtension(colors: EasyColors) {
-	const plugin = ViewPlugin.define((view) => new EasyInput(view, colors));
+export function easyInputExtension(colors: EasyColors, isOn: IsFeatureOn) {
+	const plugin = ViewPlugin.define((view) => new EasyInput(view, colors, isOn));
 	return { plugin, extension: [plugin] };
 }

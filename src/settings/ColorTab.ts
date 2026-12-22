@@ -1,4 +1,4 @@
-import { setIcon, Setting } from "obsidian";
+import { setIcon } from "obsidian";
 import type EditorPlusPlugin from "../main";
 import { ColorPickerModal } from "./ColorPickerModal";
 import { ConfirmModal } from "./controls";
@@ -54,25 +54,6 @@ export function renderColorTab(container: HTMLElement, plugin: EditorPlusPlugin,
 	});
 
 	container.createDiv({ cls: "ep-color-help", text: "노트에는 색 코드로 남아요: 글자색 !!#색:글!!, 하이라이트 ==#색:글==, 밑줄 __#색:글__." });
-	renderEasyMarkdownSection(container, plugin);
-}
-
-// Easy Markdown 설정 (PLAN.md 9단계): 하이라이트를 배경 전체로 칠할지, 아래 절반(형광펜)만 칠할지.
-function renderEasyMarkdownSection(container: HTMLElement, plugin: EditorPlusPlugin): void {
-	new Setting(container).setName("Easy Markdown").setHeading();
-	new Setting(container)
-		.setName("하이라이트 모양")
-		.setDesc("색 하이라이트(==#색:글==)를 칠하는 모양.")
-		.addDropdown((dropdown) =>
-			dropdown
-				.addOption("full", "배경 전체")
-				.addOption("half", "아래 절반 (형광펜)")
-				.setValue(plugin.settings.easyMarkdown.highlightStyle)
-				.onChange((value) => {
-					plugin.settings.easyMarkdown.highlightStyle = value === "half" ? "half" : "full";
-					plugin.easyMarkdownChanged();
-				}),
-		);
 }
 
 function renderColorRow(

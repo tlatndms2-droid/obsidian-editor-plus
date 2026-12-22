@@ -6,6 +6,7 @@ import {
 	convertLegacyNote,
 	delimiterBefore,
 	canOpenAt,
+	fieldRange,
 	findMarks,
 	MarkNode,
 	parseLine,
@@ -204,5 +205,25 @@ describe("입력 도우미", () => {
 		const line = "!!#e5534b:글!!";
 		expect(closesMark(line, line.length, "fg")).toBe(true);
 		expect(closesMark("정말!!", 4, "fg")).toBe(false);
+	});
+});
+
+describe("fieldRange", () => {
+	const fieldOf = (line: string) => {
+		const node = parseLine(line).find((n) => n.type !== "mark");
+		if (!node || node.type === "mark") throw new Error("위젯이 없음");
+		return fieldRange(node);
+	};
+
+	it("윗주·툴팁은 뜻·설명 자리, 진행 막대는 숫자 자리를 돌려준다", () => {
+		const cut = (line: string) => line.slice(...fieldOf(line));
+		expect(cut("앞 {단어|뜻} 뒤")).toBe("뜻");
+		expect(cut("앞 {#e03131:단어?긴 설명} 뒤")).toBe("긴 설명");
+		expect(cut("앞 {70%} 뒤")).toBe("70");
+	});
+
+	it("비어 있으면 글을 넣을 자리를 돌려준다", () => {
+		expect(fieldOf("{단어|}")).toEqual([4, 4]);
+		expect(fieldOf("{%}")).toEqual([1, 1]);
 	});
 });

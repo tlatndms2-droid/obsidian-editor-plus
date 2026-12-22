@@ -2,7 +2,7 @@
 	"name": "editor-plus",
 	"version": "0.1.0",
 	"private": true,
-	"description": "Obsidian 플러그인: 보기 설정, 툴바, 색·서식 브러시, 목록 편집",
+	"description": "Obsidian 플러그인: 보기 설정, 툴바, 색 칠하기, 목록 편집",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",

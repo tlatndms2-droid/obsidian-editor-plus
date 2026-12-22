@@ -1,5 +1,7 @@
-import { markClass, renderWidget } from "./live";
+import type { IsFeatureOn } from "./features";
+import { markClass } from "./live";
 import { MarkKind, parseLine, resolveColor } from "./syntax";
+import { renderWidget } from "./widgetView";
 
 // 읽기 모드(캔버스 카드 포함)에서 꾸밈을 그린다.
 // Obsidian이 ==#hex:글==를 <mark>, __#hex:글__를 <strong>으로 이미 바꿔 놓으므로
@@ -8,12 +10,13 @@ import { MarkKind, parseLine, resolveColor } from "./syntax";
 const COLOR_HEAD_RE = /^(#[0-9a-fA-F]{3,8}):/;
 const SKIP_SELECTOR = "code, pre, .math, .ep-em-progress, .ep-em-ruby, .ep-em-tip";
 
-export function processReading(root: HTMLElement): void {
+export function processReading(root: HTMLElement, isOn: IsFeatureOn): void {
 	for (const el of Array.from(root.querySelectorAll<HTMLElement>("mark, strong"))) {
 		if (el.closest(SKIP_SELECTOR)) continue;
-		colorElement(el, el.tagName === "MARK" ? "hl" : "ul");
+		const kind = el.tagName === "MARK" ? "hl" : "ul";
+		if (isOn(kind)) colorElement(el, kind);
 	}
-	processTextMarks(root);
+	processTextMarks(root, isOn);
 }
 
 // <mark>#hex:글</mark> → 색 하이라이트, <strong>#hex:글</strong> → 색 밑줄(굵게 아님).
@@ -51,7 +54,7 @@ function removeLeadingText(el: HTMLElement, count: number): void {
 
 // 글 노드 안의 !!#hex:…!!, 예전 {{…}}, 윗주·툴팁·진행 막대.
 // 꾸밈 안에 다른 요소(<mark> 등)가 들어 있을 수 있어서 같은 부모의 형제 노드를 이어 붙여 본다.
-function processTextMarks(root: HTMLElement): void {
+function processTextMarks(root: HTMLElement, isOn: IsFeatureOn): void {
 	const parents = new Set<Node>();
 	const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 	while (walker.nextNode()) {
@@ -60,18 +63,18 @@ function processTextMarks(root: HTMLElement): void {
 		if (!parent || parent.closest(SKIP_SELECTOR)) continue;
 		if (/[!{]/.test(node.data)) parents.add(parent);
 	}
-	for (const parent of parents) processChildren(parent as HTMLElement);
+	for (const parent of parents) processChildren(parent as HTMLElement, isOn);
 }
 
-function processChildren(parent: HTMLElement): void {
+function processChildren(parent: HTMLElement, isOn: IsFeatureOn): void {
 	// 바깥 꾸밈부터 하나씩 감싸고, 감쌀 때마다 다시 찾는다.
 	for (let guard = 0; guard < 200; guard++) {
-		if (!wrapFirst(parent)) return;
+		if (!wrapFirst(parent, isOn)) return;
 	}
 }
 
 // 부모의 자식들을 한 줄 글처럼 이어서 보고(요소는 글자 하나 자리 차지), 처음 찾은 꾸밈 하나를 감싼다.
-function wrapFirst(parent: HTMLElement): boolean {
+function wrapFirst(parent: HTMLElement, isOn: IsFeatureOn): boolean {
 	const children = Array.from(parent.childNodes);
 	let text = "";
 	const starts: number[] = [];
@@ -81,6 +84,7 @@ function wrapFirst(parent: HTMLElement): boolean {
 		text += child.nodeType === Node.TEXT_NODE ? (child as Text).data : "\u0000";
 	}
 	const node = parseLine(text).find((n) => {
+		if (!isOn(n.type === "mark" ? n.kind : n.type)) return false;
 		if (n.type === "mark") return true;
 		// 윗주·툴팁은 읽기 모드에서 뜻이 비어 있으면 글 그대로 둔다
 		if (n.type === "progress") return n.digits !== "";
@@ -122,7 +126,7 @@ function wrapFirst(parent: HTMLElement): boolean {
 	removeTrailingText(span, node.to - node.textTo);
 	range.insertNode(span);
 	// 안쪽 꾸밈은 다음 차례에 span 안에서 찾는다
-	processChildren(span);
+	processChildren(span, isOn);
 	return true;
 }
 

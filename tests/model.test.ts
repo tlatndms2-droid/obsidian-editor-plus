@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ToolItem } from "../src/settings/data";
-import { commandIdsIn, insertAt, moveItem, removeAt } from "../src/toolbar/model";
+import { commandIdsIn, insertAt, moveItem, removeAt, removeCommand } from "../src/toolbar/model";
 
 const cmd = (id: string): ToolItem => ({ type: "command", commandId: id });
 const ids = (list: ToolItem[]): string[] =>
@@ -74,5 +74,19 @@ describe("removeAt / insertAt", () => {
 describe("commandIdsIn", () => {
 	it("묶음 안 명령도 센다", () => {
 		expect([...commandIdsIn(sample())].sort()).toEqual(["a", "b", "c", "d", "e"]);
+	});
+});
+
+describe("removeCommand", () => {
+	it("맨 위와 묶음 안의 같은 명령을 모두 뺀다", () => {
+		const list = [...sample(), cmd("c")];
+		expect(removeCommand(list, "c")).toBe(true);
+		expect(ids(list)).toEqual(["a", "b", "|", "[d]", "e"]);
+	});
+
+	it("없는 명령이면 그대로 두고 false", () => {
+		const list = sample();
+		expect(removeCommand(list, "없음")).toBe(false);
+		expect(ids(list)).toEqual(ids(sample()));
 	});
 });

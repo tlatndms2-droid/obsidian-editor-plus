@@ -1,4 +1,4 @@
-import { Notice, Plugin } from "obsidian";
+import { MarkdownView, Notice, Plugin } from "obsidian";
 import { createDefaultSettings, createSaveRequester, mergeWithDefaults, Settings, ToolItem } from "./settings/data";
 import { EditorPlusSettingTab, SettingTabId } from "./settings/SettingTab";
 import { ColorTools } from "./tools/color";
@@ -11,6 +11,7 @@ import { registerNumberStyle } from "./tools/numberStyle";
 import { TopToolbars } from "./toolbar/TopToolbar";
 import { dragToolbarExtension } from "./toolbar/DragToolbar";
 import { applyEasyMarkdownLook, clearEasyMarkdownLook, registerEasyMarkdown } from "./easy/easyMarkdown";
+import { refreshLivePreview } from "./easy/live";
 
 export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
@@ -28,7 +29,6 @@ export default class EditorPlusPlugin extends Plugin {
 	private viewDocuments = new Set<Document>();
 	// 툴바 구성이 바뀌면 설정 탭과 두 툴바가 다시 그린다.
 	private toolbarListeners = new Set<ToolbarListener>();
-	// 글자색·하이라이트 명령과 서식 브러시. 드래그 툴바는 colorTools.isBrushOn()이면 뜨지 않아야 한다.
 	colorTools = new ColorTools(this);
 
 	async onload(): Promise<void> {
@@ -83,25 +83,25 @@ export default class EditorPlusPlugin extends Plugin {
 		applyEasyMarkdownLook(this.settings, doc.body);
 	}
 
-	forEachViewDocument(fn: (doc: Document) => void): void {
-		for (const doc of this.viewDocuments) fn(doc);
-	}
-
-	// 서식 브러시가 켜져 있는지. 4단계 드래그 툴바가 이 값이 true면 뜨지 않게 한다.
-	isBrushOn(): boolean {
-		return this.colorTools.isBrushOn();
-	}
-
 	// 색 목록이나 마지막 색이 바뀌면 저장하고 색 버튼 막대를 새 색으로.
 	colorsChanged(): void {
 		this.requestSave();
 		for (const doc of this.viewDocuments) this.colorTools.applyBarColors(doc.body);
 	}
 
-	// Easy Markdown 설정(하이라이트 모양)이 바뀌면 저장하고 창마다 다시 입힌다.
+	// Easy Markdown 모양이 바뀌면 저장하고 창마다 다시 입힌다.
 	easyMarkdownChanged(): void {
 		this.requestSave();
 		for (const doc of this.viewDocuments) applyEasyMarkdownLook(this.settings, doc.body);
+	}
+
+	// 기능을 켜고 끄면 열린 노트를 다시 그린다.
+	easyFeaturesChanged(): void {
+		this.requestSave();
+		refreshLivePreview();
+		this.app.workspace.iterateAllLeaves((leaf) => {
+			if (leaf.view instanceof MarkdownView) leaf.view.previewMode.rerender(true);
+		});
 	}
 
 	// 값이 바뀔 때마다 CSS 변수만 바꾼다. 노트를 다시 그리지 않아 끄는 동안에도 가볍다.

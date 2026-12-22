@@ -1,4 +1,5 @@
 import { debounce } from "obsidian";
+import type { FeatureId } from "../easy/features";
 import { createDefaultToolbars } from "../toolbar/model";
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -32,13 +33,28 @@ export interface ColorEntry {
 	hex: string;
 }
 
+export interface EasyMarkdownSettings {
+	// 끈 기능은 노트의 글을 그대로 보여 준다.
+	enabled: Record<FeatureId, boolean>;
+	highlightStyle: "full" | "half";
+	// px
+	underlineWidth: number;
+	// 본문 글자 크기에 대한 %
+	rubySize: number;
+	tooltipLine: "dotted" | "solid" | "none";
+	progressColor: string;
+	progressNumber: boolean;
+}
+
+export const DEFAULT_PROGRESS_COLOR = "#fa9898";
+
 export interface Settings {
 	view: ViewSettings;
 	toolbars: { top: ToolItem[]; drag: ToolItem[] };
 	colors: ColorEntry[];
 	// 툴바에서 고른 마지막 색 = Easy Markdown 기본색 (글자색·하이라이트·밑줄마다 따로)
 	lastColor: { fg: string; hl: string; ul: string };
-	easyMarkdown: { highlightStyle: "full" | "half" };
+	easyMarkdown: EasyMarkdownSettings;
 }
 
 // UI 디자인 문서 07쪽의 기본 6색.
@@ -60,7 +76,15 @@ export function createDefaultSettings(): Settings {
 		toolbars: createDefaultToolbars(),
 		colors: DEFAULT_COLORS.map((c) => ({ ...c })),
 		lastColor: { fg: "red", hl: "yellow", ul: "blue" },
-		easyMarkdown: { highlightStyle: "full" },
+		easyMarkdown: {
+			enabled: { fg: true, hl: true, ul: true, ruby: true, tooltip: true, progress: true },
+			highlightStyle: "full",
+			underlineWidth: 1.5,
+			rubySize: 75,
+			tooltipLine: "dotted",
+			progressColor: DEFAULT_PROGRESS_COLOR,
+			progressNumber: true,
+		},
 	};
 }
 

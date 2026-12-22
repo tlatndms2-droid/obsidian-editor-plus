@@ -1,9 +1,11 @@
 import type { EditorView } from "@codemirror/view";
-import { Editor, Hotkey, Notice } from "obsidian";
+import { Editor, Notice } from "obsidian";
 import type EditorPlusPlugin from "../main";
 import type { Settings } from "../settings/data";
+import { EASY_FEATURES, FeatureId, IsFeatureOn } from "./features";
+import { focusWidgetAt } from "./inlineEdit";
 import { easyInputExtension, EasyColors } from "./input";
-import { DotKind, livePreviewExtension } from "./live";
+import { DotKind, isLivePreview, livePreviewExtension } from "./live";
 import { muteObsidianHighlightSuggest } from "./obsidianHighlightSuggest";
 import { processReading } from "./reading";
 import { applyColor, convertLegacyNote, findMarkAround, MarkKind, wrapMark } from "./syntax";
@@ -12,17 +14,23 @@ import { applyColor, convertLegacyNote, findMarkAround, MarkKind, wrapMark } fro
 // 편집 화면·읽기 모드·캔버스 카드 모두 같은 표기를 그린다.
 
 const HALF_CLASS = "ep-em-hl-half";
+const NO_NUMBER_CLASS = "ep-em-no-number";
+const TOOLTIP_LINE = { dotted: "underline dotted", solid: "underline solid", none: "none" };
+const LOOK_VARS = ["--ep-em-ul-width", "--ep-em-ruby-size", "--ep-em-tip-line", "--ep-em-progress"];
 
-// 하이라이트 모양(배경 전체/아래 절반)은 body 클래스로 정한다. 노트를 다시 그릴 필요가 없다.
+// 모양은 body의 클래스와 CSS 변수로 정한다. 노트를 다시 그릴 필요가 없다.
 export function applyEasyMarkdownLook(settings: Settings, body: HTMLElement): void {
-	body.toggleClass(HALF_CLASS, settings.easyMarkdown.highlightStyle === "half");
+	const easy = settings.easyMarkdown;
+	body.toggleClass(HALF_CLASS, easy.highlightStyle === "half");
+	body.toggleClass(NO_NUMBER_CLASS, !easy.progressNumber);
+	const values = [`${easy.underlineWidth}px`, `${easy.rubySize / 100}em`, TOOLTIP_LINE[easy.tooltipLine], easy.progressColor];
+	LOOK_VARS.forEach((name, i) => body.style.setProperty(name, values[i]));
 }
 
 export function clearEasyMarkdownLook(body: HTMLElement): void {
-	body.removeClass(HALF_CLASS);
+	body.removeClasses([HALF_CLASS, NO_NUMBER_CLASS]);
+	for (const name of LOOK_VARS) body.style.removeProperty(name);
 }
-
-const hotkey = (key: string, shift = true): Hotkey[] => [{ modifiers: shift ? ["Mod", "Shift"] : ["Mod"], key }];
 
 export function registerEasyMarkdown(plugin: EditorPlusPlugin): void {
 	const colors: EasyColors = {
@@ -33,54 +41,39 @@ export function registerEasyMarkdown(plugin: EditorPlusPlugin): void {
 			return list.find((c) => c.id === lastColor[kind]) ?? list[0] ?? null;
 		},
 	};
-	const input = easyInputExtension(colors);
+	const isOn: IsFeatureOn = (id) => plugin.settings.easyMarkdown.enabled[id];
+	const input = easyInputExtension(colors, isOn);
 	const openMenu = (view: EditorView, openerPos: number, openerLength: number, kind: DotKind) =>
 		view.plugin(input.plugin)?.openMenu(openerPos, openerLength, kind);
 
-	plugin.registerEditorExtension([livePreviewExtension(openMenu), input.extension]);
-	plugin.registerMarkdownPostProcessor((el) => processReading(el));
+	plugin.registerEditorExtension([livePreviewExtension(openMenu, isOn), input.extension]);
+	plugin.registerMarkdownPostProcessor((el) => processReading(el, isOn));
 	// 하이라이트 색은 editor-plus 색 메뉴가 고르므로, Obsidian 자체 하이라이트 색 제안은 켜져 있는 동안 막는다.
 	// workspace.editorSuggest는 공개 API가 아니어서 타입이 없다.
 	const editorSuggest = (plugin.app.workspace as unknown as { editorSuggest?: { suggests?: object[] } }).editorSuggest;
 	plugin.register(muteObsidianHighlightSuggest(editorSuggest?.suggests));
 
 	const viewOf = (editor: Editor) => (editor as unknown as { cm?: EditorView }).cm ?? null;
-	const markCommand = (id: string, name: string, kind: MarkKind, keys: Hotkey[]) =>
+	const runFeature = (view: EditorView, id: FeatureId) => {
+		if (id === "progress") insertProgress(view);
+		else if (id === "ruby" || id === "tooltip") wrapWord(view, id);
+		else wrapWithColor(view, id, colors, openMenu);
+	};
+	for (const feature of EASY_FEATURES) {
 		plugin.addCommand({
-			id,
-			name: `Easy Markdown · ${name}`,
-			hotkeys: keys,
-			editorCallback: (editor) => {
+			id: feature.commandId,
+			name: `Easy Markdown · ${feature.name}`,
+			icon: feature.icon,
+			hotkeys: [{ modifiers: feature.hotkey.shift ? ["Mod", "Shift"] : ["Mod"], key: feature.hotkey.key }],
+			// 끈 기능은 명령 목록에서 빠지고 단축키도 듣지 않는다.
+			editorCheckCallback: (checking, editor) => {
 				const view = viewOf(editor);
-				if (view) wrapWithColor(view, kind, colors, openMenu);
+				if (!view || !isOn(feature.id)) return false;
+				if (!checking) runFeature(view, feature.id);
+				return true;
 			},
 		});
-	markCommand("easy-text-color", "글자색", "fg", hotkey("C"));
-	markCommand("easy-highlight", "하이라이트", "hl", hotkey("H"));
-	markCommand("easy-underline", "밑줄", "ul", hotkey("U", false));
-
-	const wordCommand = (id: string, name: string, kind: "ruby" | "tooltip", key: string) =>
-		plugin.addCommand({
-			id,
-			name: `Easy Markdown · ${name}`,
-			hotkeys: hotkey(key),
-			editorCallback: (editor) => {
-				const view = viewOf(editor);
-				if (view) wrapWord(view, kind, openMenu);
-			},
-		});
-	wordCommand("easy-ruby", "윗주", "ruby", "R");
-	wordCommand("easy-tooltip", "툴팁", "tooltip", "D");
-
-	plugin.addCommand({
-		id: "easy-progress",
-		name: "Easy Markdown · 진행 막대",
-		hotkeys: hotkey("B"),
-		editorCallback: (editor) => {
-			const view = viewOf(editor);
-			if (view) insertProgress(view);
-		},
-	});
+	}
 
 	plugin.addCommand({
 		id: "easy-convert-legacy",
@@ -138,19 +131,22 @@ function wrapWithColor(view: EditorView, kind: MarkKind, colors: EasyColors, ope
 	openMenuSoon(view, openMenu, line.from + change.from, 2, kind);
 }
 
-// 윗주 {단어|뜻}, 툴팁 {단어?설명}. 고른 글이 있으면 단어로 쓰고 커서를 뜻 자리에 둔다.
-function wrapWord(view: EditorView, kind: "ruby" | "tooltip", openMenu: OpenMenu): void {
+// 윗주 {단어|뜻}, 툴팁 {단어?설명}. 고른 글을 단어로 삼고, 뜻·설명 칸에 바로 커서를 넣는다.
+function wrapWord(view: EditorView, kind: "ruby" | "tooltip"): void {
 	const { from, to } = view.state.selection.main;
 	const word = view.state.sliceDoc(from, to);
 	if (/[\n{}|?]/.test(word)) {
 		new Notice("줄바꿈이나 { } | ? 가 없는 글을 골라 주세요.");
 		return;
 	}
-	const sep = kind === "ruby" ? "|" : "?";
-	const insert = `{${word}${sep}}`;
+	const insert = `{${word}${kind === "ruby" ? "|" : "?"}}`;
+	if (word && isLivePreview(view.state)) {
+		insertWidget(view, insert, false);
+		return;
+	}
+	// 고른 글이 없으면 단어 자리에, 소스 모드면 뜻 자리에 커서를 둔다.
 	const cursor = word ? from + insert.length - 1 : from + 1;
 	view.dispatch({ changes: { from, to, insert }, selection: { anchor: cursor }, userEvent: "easy-markdown.wrap" });
-	openMenuSoon(view, openMenu, from, 1, kind);
 }
 
 // {70%}: 고른 글이 숫자면 그 값, 아니면 0. 숫자를 골라 두어 바로 고쳐 쓰게 한다.
@@ -158,11 +154,22 @@ function insertProgress(view: EditorView): void {
 	const { from, to } = view.state.selection.main;
 	const picked = view.state.sliceDoc(from, to);
 	const digits = /^\d{1,3}$/.test(picked) ? String(Math.min(100, parseInt(picked, 10))) : "0";
+	const insert = `{${digits}%}`;
+	if (isLivePreview(view.state)) {
+		insertWidget(view, insert, true);
+		return;
+	}
 	view.dispatch({
-		changes: { from, to, insert: `{${digits}%}` },
+		changes: { from, to, insert },
 		selection: { anchor: from + 1, head: from + 1 + digits.length },
 		userEvent: "easy-markdown.wrap",
 	});
+}
+
+function insertWidget(view: EditorView, insert: string, selectAll: boolean): void {
+	const { from, to } = view.state.selection.main;
+	view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: "easy-markdown.wrap" });
+	focusWidgetAt(view, from, selectAll);
 }
 
 function convertNote(view: EditorView): void {
