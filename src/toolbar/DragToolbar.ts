@@ -78,7 +78,12 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 			update(update: ViewUpdate): void {
 				if (!this.shown) return;
 				const typed = !this.running && update.transactions.some((tr) => tr.isUserEvent("input") || tr.isUserEvent("delete"));
-				const cursorMoved = this.summoned && !this.running && !update.startState.selection.eq(update.state.selection);
+				let cursorMoved = this.summoned && !this.running && !update.startState.selection.eq(update.state.selection);
+				// 빠르게 우클릭하면 커서가 옮겨진 것이 contextmenu보다 늦게 온다. 메뉴가 닫히기 전의 커서 이동은 그 우클릭 때문이라 닫지 않는다.
+				if (this.withMenu()) {
+					this.summoned = update.state.selection.main.empty;
+					cursorMoved = false;
+				}
 				if (typed || cursorMoved || (update.state.selection.main.empty && !this.summoned)) {
 					this.hide();
 					return;
@@ -148,6 +153,11 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 				observer.observe(body, { childList: true });
 				this.menuObserver = observer;
 				window.setTimeout(() => observer.disconnect(), CONTEXT_MENU_WAIT_MS);
+			}
+
+			// 우클릭으로 불러냈고 그 메뉴가 아직 안 떴거나 떠 있다.
+			private withMenu(): boolean {
+				return this.menuSpot !== null && this.menuEl?.isConnected !== false;
 			}
 
 			private listenOutside(): void {
@@ -270,6 +280,8 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 			// 바깥을 누르면 사라지지만, 툴바의 묶음 메뉴로 포커스가 옮겨 간 것은 바깥이 아니다.
 			private hideIfFocusLeft(): void {
 				window.setTimeout(() => {
+					// 우클릭 메뉴는 창 포커스가 빠져도 남아 있으니 툴바도 같이 남긴다.
+					if (this.withMenu()) return;
 					const active = this.doc.activeElement;
 					if (this.view.hasFocus || (active && (this.el.contains(active) || active.closest(".menu")))) return;
 					this.hide();
