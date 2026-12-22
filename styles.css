@@ -592,8 +592,21 @@ body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
 	color: var(--text-muted);
 	margin-bottom: 8px;
 }
+.ep-icon-modal .editor-plus-tabs {
+	margin-bottom: 10px;
+}
+.ep-icon-search-row {
+	display: flex;
+	gap: 8px;
+}
 .ep-icon-search {
-	width: 100%;
+	flex: 1;
+	min-width: 0;
+}
+.ep-icon-source {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	margin-bottom: 8px;
 }
 .ep-icon-grid {
 	display: grid;
