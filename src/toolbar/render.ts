@@ -60,7 +60,7 @@ function renderItem(container: HTMLElement, app: App, item: ToolItem, options: R
 	button.toggleClass("is-missing", look.missing);
 
 	if (item.type === "command") {
-		// 색 도구가 어느 버튼에서 불렸는지 찾고, 브러시 테두리를 그릴 때 쓴다.
+		// 색 도구가 어느 버튼에서 불렸는지 찾을 때 쓴다.
 		button.dataset.command = item.commandId;
 		if (COLOR_COMMANDS.includes(item.commandId)) addColorBar(button);
 		button.addEventListener("click", () => options.onRun(item));

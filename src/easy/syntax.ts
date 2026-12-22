@@ -214,6 +214,12 @@ function findNewMarks(text: string, skip: [number, number][]): MarkNode[] {
 
 // ───── 쓰기 ─────
 
+// 고치는 글(뜻·설명·숫자)의 줄 안 자리
+export function fieldRange(node: WidgetNode): [number, number] {
+	if (node.type === "progress") return [node.from + 1, node.from + 1 + node.digits.length];
+	return [node.to - 1 - node.note.length, node.to - 1];
+}
+
 export function wrapMark(kind: MarkKind, hex: string, text: string): string {
 	const d = MARK_DELIMITER[kind];
 	return `${d}${hex}:${text}${d}`;

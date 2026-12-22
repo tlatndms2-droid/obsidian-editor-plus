@@ -1,8 +1,10 @@
 import { syntaxTree } from "@codemirror/language";
-import type { EditorState, Range } from "@codemirror/state";
+import { EditorState, Range, StateEffect } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import { editorLivePreviewField } from "obsidian";
-import { EasyNode, MarkKind, parseLine, WidgetNode } from "./syntax";
+import type { IsFeatureOn } from "./features";
+import { EasyWidget } from "./inlineEdit";
+import { EasyNode, MarkKind, parseLine } from "./syntax";
 
 // 편집 화면(라이브 프리뷰)에 Easy Markdown 꾸밈을 그린다. 소스 모드는 글 그대로 둔다.
 // 커서가 꾸밈에 닿지 않으면 기호를 숨기고, 닿으면 기호를 보이되 "#hex:"는 ● 하나로 보인다.
@@ -57,70 +59,19 @@ class DotWidget extends WidgetType {
 	}
 }
 
-// 윗주·툴팁·진행 막대. 누르면 그 안으로 커서를 넣어 원문을 보인다.
-class EasyWidget extends WidgetType {
-	constructor(private node: WidgetNode) {
-		super();
-	}
-
-	eq(other: EasyWidget): boolean {
-		return JSON.stringify({ ...other.node, from: 0, to: 0 }) === JSON.stringify({ ...this.node, from: 0, to: 0 });
-	}
-
-	toDOM(view: EditorView): HTMLElement {
-		const el = renderWidget(this.node, document);
-		el.addEventListener("mousedown", (evt) => {
-			evt.preventDefault();
-			const pos = view.posAtDOM(el);
-			view.dispatch({ selection: { anchor: pos + 1 } });
-			view.focus();
-		});
-		return el;
-	}
-
-	ignoreEvent(): boolean {
-		return true;
-	}
-}
-
-// 읽기 모드와 같이 쓰는 모양.
-export function renderWidget(node: WidgetNode, doc: Document): HTMLElement {
-	if (node.type === "progress") {
-		const wrap = doc.createElement("span");
-		wrap.className = "ep-em-progress";
-		const bar = wrap.appendChild(doc.createElement("span"));
-		bar.className = "ep-em-bar";
-		const fill = bar.appendChild(doc.createElement("span"));
-		fill.className = "ep-em-fill";
-		fill.style.width = `${node.value}%`;
-		const num = wrap.appendChild(doc.createElement("span"));
-		num.className = "ep-em-num";
-		num.textContent = `${node.value}%`;
-		return wrap;
-	}
-	if (node.type === "ruby") {
-		const ruby = doc.createElement("ruby");
-		ruby.className = "ep-em-ruby";
-		if (node.color) ruby.style.setProperty("--ep-em", node.color);
-		ruby.appendChild(doc.createTextNode(node.word));
-		ruby.appendChild(doc.createElement("rt")).textContent = node.note;
-		return ruby;
-	}
-	const wrap = doc.createElement("span");
-	wrap.className = "ep-em-tip";
-	if (node.color) wrap.style.setProperty("--ep-em", node.color);
-	wrap.appendChild(doc.createElement("span")).textContent = node.word;
-	const bubble = wrap.appendChild(doc.createElement("span"));
-	bubble.className = "ep-em-tip-bubble";
-	bubble.textContent = node.note;
-	return wrap;
-}
-
 export function markClass(kind: MarkKind, half: boolean): string {
 	return `ep-em ep-em-${kind}${half ? " ep-em-half" : ""}`;
 }
 
-function decorate(view: EditorView, onDot: DotClickHandler): DecorationSet {
+// 기능을 켜고 끈 뒤 열린 편집기를 다시 그리게 한다.
+const refreshEffect = StateEffect.define<null>();
+const openViews = new Set<EditorView>();
+
+export function refreshLivePreview(): void {
+	for (const view of openViews) view.dispatch({ effects: refreshEffect.of(null) });
+}
+
+function decorate(view: EditorView, onDot: DotClickHandler, isOn: IsFeatureOn): DecorationSet {
 	const state = view.state;
 	if (!isLivePreview(state)) return Decoration.none;
 	const ranges = state.selection.ranges;
@@ -134,6 +85,7 @@ function decorate(view: EditorView, onDot: DotClickHandler): DecorationSet {
 	}
 
 	function addNode(node: EasyNode, base: number): void {
+		if (!isOn(node.type === "mark" ? node.kind : node.type)) return;
 		const from = base + node.from;
 		const to = base + node.to;
 		if (inCode(state, from)) return;
@@ -150,7 +102,9 @@ function decorate(view: EditorView, onDot: DotClickHandler): DecorationSet {
 			}
 			return;
 		}
-		if (!touching) {
+		// 위젯은 커서가 안쪽에 들어왔을 때만 원문을 보인다. 끝에 붙은 커서까지 치면 다 쓰고 나온 뒤에도 원문이 보인다.
+		const inside = ranges.some((r) => r.from < to && r.to > from);
+		if (!inside) {
 			decos.push(Decoration.replace({ widget: new EasyWidget(node) }).range(from, to));
 		} else if (node.type !== "progress" && node.color) {
 			decos.push(Decoration.replace({ widget: new DotWidget(node.color, 1, node.type, onDot) }).range(base + node.colorFrom, base + node.colorTo));
@@ -160,18 +114,23 @@ function decorate(view: EditorView, onDot: DotClickHandler): DecorationSet {
 	return Decoration.set(decos, true);
 }
 
-export function livePreviewExtension(onDot: DotClickHandler) {
+export function livePreviewExtension(onDot: DotClickHandler, isOn: IsFeatureOn) {
 	return ViewPlugin.fromClass(
 		class {
 			decorations: DecorationSet;
-			constructor(view: EditorView) {
-				this.decorations = decorate(view, onDot);
+			constructor(private view: EditorView) {
+				openViews.add(view);
+				this.decorations = decorate(view, onDot, isOn);
 			}
 			update(update: ViewUpdate) {
 				const modeChanged = isLivePreview(update.startState) !== isLivePreview(update.state);
-				if (update.docChanged || update.viewportChanged || update.selectionSet || modeChanged) {
-					this.decorations = decorate(update.view, onDot);
+				const refreshed = update.transactions.some((tr) => tr.effects.some((e) => e.is(refreshEffect)));
+				if (update.docChanged || update.viewportChanged || update.selectionSet || modeChanged || refreshed) {
+					this.decorations = decorate(update.view, onDot, isOn);
 				}
+			}
+			destroy() {
+				openViews.delete(this.view);
 			}
 		},
 		{ decorations: (v) => v.decorations },
