@@ -54,6 +54,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 			private menuEl: HTMLElement | null = null;
 			private menuObserver: MutationObserver | null = null;
 			private stopListening: (() => void) | null = null;
+			private cardFrame = 0;
 			private doc: Document;
 			private offToolbarsChange: () => void;
 
@@ -65,7 +66,6 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 				this.el.addEventListener("mousedown", (evt) => evt.preventDefault());
 				this.render();
 
-				this.doc.addEventListener("mouseup", this.onMouseUp, true);
 				view.scrollDOM.addEventListener("scroll", this.onScroll);
 				this.doc.defaultView?.addEventListener("resize", this.onScroll);
 				this.offToolbarsChange = plugin.onToolbarsChange((toolbarId) => {
@@ -94,7 +94,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 
 			destroy(): void {
 				this.hide();
-				this.doc.removeEventListener("mouseup", this.onMouseUp, true);
+				this.pointerDown = false;
 				this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
 				this.doc.defaultView?.removeEventListener("resize", this.onScroll);
 				this.offToolbarsChange();
@@ -105,6 +105,8 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 				// 끄는 동안은 띄우지 않는다. 놓을 때(onMouseUp) 다시 본다. 우클릭은 onContextMenu가 맡는다.
 				this.pointerDown = evt.button !== 2;
 				this.hide();
+				// 캔버스 카드 편집기는 만들어진 뒤에 iframe으로 옮겨져서, 누른 때의 문서에서 들어야 놓는 것을 받는다.
+				if (this.pointerDown) this.view.dom.ownerDocument.addEventListener("mouseup", this.onMouseUp, { capture: true, once: true });
 			}
 
 			// Esc: 툴바만 닫고 선택은 남긴다. Obsidian이 Esc로 선택을 접지 않게 이 키는 여기서 끝낸다.
@@ -235,10 +237,27 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 				}
 				this.shown = true;
 				this.reposition();
+				this.followCard();
+			}
+
+			// 캔버스를 옮기거나 확대해도 카드 안 편집기에는 아무 이벤트가 오지 않아서, 떠 있는 동안 카드 자리를 직접 본다.
+			private followCard(): void {
+				window.cancelAnimationFrame(this.cardFrame);
+				const card = this.view.dom.ownerDocument.defaultView?.frameElement;
+				if (!card) return;
+				let last = card.getBoundingClientRect();
+				const check = () => {
+					const now = card.getBoundingClientRect();
+					if (now.left !== last.left || now.top !== last.top || now.width !== last.width) this.onScroll();
+					last = now;
+					this.cardFrame = window.requestAnimationFrame(check);
+				};
+				this.cardFrame = window.requestAnimationFrame(check);
 			}
 
 			private hide(): void {
 				this.shown = false;
+				window.cancelAnimationFrame(this.cardFrame);
 				this.summoned = false;
 				this.menuSpot = null;
 				this.menuEl = null;
