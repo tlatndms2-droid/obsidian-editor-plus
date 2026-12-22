@@ -180,7 +180,7 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 
 - **완료 기준**: 일곱 기능을 새 표기로 쓰고 중첩했을 때 편집·읽기 모드와 캔버스에서 그려지고, 기호·단축키·● 클릭으로 색 메뉴가 뜨며, 예전 표기 노트도 그대로 보인다.
 
-### 10단계 · 써 보고 고치기 (9단계 뒤) — PR 올림
+### 10단계 · 써 보고 고치기 (9단계 뒤) — 완료, main (PR #9)
 화면 제안서: https://claude.ai/artifact/JxiwLryhx5DoydcCNqXMpo
 
 정한 것(2026-12-22):
@@ -208,7 +208,7 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 ### 11단계 · Easy Markdown 직접 등록 — 보류 (2026-12-22)
 감싸는 꾸밈은 사용자가 설정에서 직접 등록하고, 윗주처럼 어려운 모양은 클로드가 등록 파일로 만들어 넣는 방식. 의견만 나눴고 시작하지 않았다.
 
-### 12단계 · 커서 자리 툴바와 온라인 아이콘 (10단계 뒤) — PR 올림
+### 12단계 · 커서 자리 툴바와 온라인 아이콘 (10단계 뒤) — 완료, main (PR #10)
 정한 것(2026-12-22):
 
 커서 자리 툴바
@@ -278,9 +278,9 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 | 7 목록 키보드 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/1 |
 | 8 마무리 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/7 |
 | 9 Easy Markdown 합치기 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/8 |
-| 10 써 보고 고치기 | PR 올림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/9 |
+| 10 써 보고 고치기 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/9 |
 | 11 Easy Markdown 직접 등록 | 보류 | |
-| 12 커서 자리 툴바·온라인 아이콘 | PR 올림 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/10 |
+| 12 커서 자리 툴바·온라인 아이콘 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/10 |
 
 합치기: PR끼리 `src/main.ts`·`styles.css`가 겹쳐서, 다섯 브랜치를 충돌을 푼 상태로 합친 PR #6(https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/6)으로 main에 합쳤다(#1~#5도 합쳐짐). #6에서 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 연결했고, 실제 마우스·키 검수에서 나온 `a.` 목록 키, 목록 전환 하위 번호, 글자 목록 옮기기 번호를 고쳤다.
 
@@ -293,4 +293,4 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 12단계 확인(2026-12-22): 테스트 볼트에서 CDP 마우스·키 입력으로 단축키·우클릭 툴바, 단어에 굵게·글자색·하이라이트·밑줄·윗주·툴팁, 줄 도구, 우클릭 메뉴 항목, 창 아래쪽에서 뒤집기, 캔버스 카드 편집, 기존 드래그·색 바꾸기·윗주 입력을 확인했다. 아이콘은 실제로 검색해 받고, 플러그인을 껐다 켜고 창을 새로 읽은 뒤에도 툴바에 보였다(켤 때 밖으로 나간 요청 0개). 밝은 테마와 어두운 테마를 화면으로 봤다. 연결 끊김 안내는 요청을 가로채 실패시켜 확인했다.
 단축키 겹침: 실제 볼트에서 Ctrl+Shift+E는 `editor:toggle-source`(라이브 프리뷰·소스 모드 전환)에 걸려 있다. 대신 쓸 키로 Ctrl+Shift+X가 비어 있다.
 사용자가 고치라고 해서 고친 것(2026-12-22): 캔버스 카드 안에서 글을 드래그해도 툴바가 뜬다. 마우스를 누른 때의 문서에서 놓는 것을 듣는다. 카드에 떠 있는 동안에는 캔버스를 옮기거나 확대해도 따라간다.
-실제 마우스 확인(2026-12-22, computer use): 카드와 노트에서 드래그, 단축키, 우클릭, 하이라이트·굵게, 바깥 클릭을 확인했다. 이때 CDP 시험에서 못 본 것을 찾아 고쳤다: 빠르게 우클릭하면 커서 이동이 `contextmenu`보다 늦게 와서 툴바가 바로 닫혔고, 메뉴가 떠 있을 때 창 포커스가 빠지면 툴바만 닫혔다. 떼어 낸 창과 한글 조합 중 Enter 검색은 확인하지 못했다.
+실제 마우스 확인(2026-12-22, computer use): 카드와 노트에서 드래그, 단축키, 우클릭, 하이라이트·굵게, 바깥 클릭을 확인했다. 이때 CDP 시험에서 못 본 것을 찾아 고쳤다: 빠르게 우클릭하면 커서 이동이 `contextmenu`보다 늦게 와서 툴바가 바로 닫혔고, 메뉴가 떠 있을 때 창 포커스가 빠지면 툴바만 닫혔다. 떼어 낸 창의 캔버스는 사용자가 되는 것을 확인했다. 한글 조합 중 Enter 검색은 확인하지 못했다.
