@@ -117,3 +117,18 @@ export function commandIdsIn(list: ToolItem[]): Set<string> {
 	}
 	return ids;
 }
+
+// 도구 추가 창에서 다시 눌러 빼기. 묶음 안에 있는 것도 뺀다.
+export function removeCommand(list: ToolItem[], commandId: string): boolean {
+	let removed = false;
+	for (let i = list.length - 1; i >= 0; i--) {
+		const item = list[i];
+		if (item.type === "command" && item.commandId === commandId) {
+			list.splice(i, 1);
+			removed = true;
+		} else if (item.type === "group" && removeCommand(item.items, commandId)) {
+			removed = true;
+		}
+	}
+	return removed;
+}
