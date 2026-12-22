@@ -180,6 +180,20 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 
 - **완료 기준**: 일곱 기능을 새 표기로 쓰고 중첩했을 때 편집·읽기 모드와 캔버스에서 그려지고, 기호·단축키·● 클릭으로 색 메뉴가 뜨며, 예전 표기 노트도 그대로 보인다.
 
+### 10단계 · 써 보고 고치기 (9단계 뒤) — 상의 중
+화면 제안서: https://claude.ai/artifact/JxiwLryhx5DoydcCNqXMpo
+
+정한 것(2026-12-22):
+- 하이라이트·글자색 버튼을 누르면 골라져 있는 색으로 바로 칠한다. 색을 바꾸면 그 색으로 바뀐다.
+- 서식 브러시를 없앤다(5단계에서 만든 것).
+- 윗주·툴팁·진행 막대의 입력을 예전 easy-markdown 0.3.0처럼 되돌린다. 9단계에서 빠진 것이다. 노트에 적히는 표기는 그대로 둔다.
+  - 윗주: 단어를 고르고 단축키를 누르면 바로 윗주 모양이 되고, 단어 위 칸에 커서가 들어간다. 빈 칸에는 "작은 글씨 입력"이 흐리게 보인다.
+  - 툴팁: 설명을 말풍선 안에 바로 쓴다. 빈 칸에는 "설명 입력"이 흐리게 보인다.
+  - 진행 막대: 숫자를 그 자리에서 고친다. 막대를 눌러도 숫자를 고칠 수 있다.
+  - Enter나 Esc로 끝내면 커서가 뒤로 나간다. 윗주·툴팁은 비워 두면 단어만 남는다. 다시 누르면 그 자리에서 고친다.
+
+상의할 것(제안서의 결정 번호): 1-1 색 목록 여는 방법 · 1-2 이미 칠한 글에서 다시 누를 때 · 2-1, 2-2 도구 추가 창 · 3 Easy Markdown 설정 탭 · 4 단축키가 겹칠 때. 3·4는 예전 플러그인의 켜기/끄기와 단축키 칸을 바탕으로 만든다.
+
 ## 5. 순서와 동시 진행
 
 ```
@@ -230,6 +244,7 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 | 7 목록 키보드 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/1 |
 | 8 마무리 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/7 |
 | 9 Easy Markdown 합치기 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/8 |
+| 10 써 보고 고치기 | 상의 중 | |
 
 합치기: PR끼리 `src/main.ts`·`styles.css`가 겹쳐서, 다섯 브랜치를 충돌을 푼 상태로 합친 PR #6(https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/6)으로 main에 합쳤다(#1~#5도 합쳐짐). #6에서 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 연결했고, 실제 마우스·키 검수에서 나온 `a.` 목록 키, 목록 전환 하위 번호, 글자 목록 옮기기 번호를 고쳤다.
 
