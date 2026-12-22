@@ -1,23 +1,43 @@
 import { Extension, Prec } from "@codemirror/state";
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
-import { setIcon, setTooltip } from "obsidian";
+import { Editor, Notice, setIcon, setTooltip } from "obsidian";
+import { topDocument, toTopCoords } from "../easy/input";
 import type EditorPlusPlugin from "../main";
 import { AddToolModal } from "./AddToolModal";
 import { runCommand } from "./commands";
-import { Box, placeDragToolbar } from "./dragPlacement";
+import { Box, placeDragToolbar, placeWithMenu } from "./dragPlacement";
 import { renderToolbar } from "./render";
+import { usesWord, wordAt } from "./wordTarget";
 
 // Claudian 질문 칸. 선택 위에 뜨는 position:fixed 요소다.
 const CLAUDIAN_BAR_SELECTOR = ".cs-quote-bar:not([hidden])";
+// 우리가 띄우는 색 메뉴도 .menu라서 뺀다.
+const CONTEXT_MENU_SELECTOR = ".menu:not(.ep-color-popup):not(.ep-em-menu)";
+// 우클릭 메뉴는 맞춤법 확인을 거쳐 조금 늦게 뜬다. 이만큼 기다린다.
+const CONTEXT_MENU_WAIT_MS = 1000;
 const HIDDEN_CLASS = "is-hidden";
 
 // 글을 고르고 마우스(또는 Shift)를 놓으면 선택 아래에 뜨는 툴바 (UI 문서 09쪽)
 // Esc를 Obsidian 편집기 키보다 먼저 받아야 선택이 접히지 않아서 가장 높은 우선순위로 넣는다.
-export function dragToolbarExtension(plugin: EditorPlusPlugin): Extension {
-	return Prec.highest(dragToolbarPlugin(plugin));
+export function registerDragToolbar(plugin: EditorPlusPlugin): void {
+	const viewPlugin = dragToolbarPlugin(plugin);
+	plugin.registerEditorExtension(Prec.highest(viewPlugin));
+	plugin.addCommand({
+		id: "open-cursor-toolbar",
+		name: "커서 자리에 툴바 열기",
+		hotkeys: [{ modifiers: ["Mod", "Shift"], key: "E" }],
+		editorCallback: (editor: Editor) => {
+			if (plugin.settings.toolbars.drag.length === 0) {
+				new Notice("드래그 툴바에 도구가 없어요. 설정 › editor-plus › 툴바에서 넣어 주세요.");
+				return;
+			}
+			const view = (editor as unknown as { cm?: EditorView }).cm;
+			view?.plugin(viewPlugin)?.summon();
+		},
+	});
 }
 
-function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
+function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 	return ViewPlugin.fromClass(
 		class {
 			private el: HTMLElement;
@@ -27,6 +47,13 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 			private pointerDown = false;
 			// 툴바 버튼으로 명령을 실행하는 중. 그 명령의 글 바꿈은 "입력"으로 보지 않는다.
 			private running = false;
+			// 단축키·우클릭으로 불러냄. 고른 글이 없어도 떠 있는다.
+			private summoned = false;
+			// 우클릭으로 불러낸 자리(바깥 창 좌표). 스크롤하기 전까지 그 자리에 둔다.
+			private menuSpot: { line: Box; menu: Box } | null = null;
+			private menuEl: HTMLElement | null = null;
+			private menuObserver: MutationObserver | null = null;
+			private stopListening: (() => void) | null = null;
 			private doc: Document;
 			private offToolbarsChange: () => void;
 
@@ -51,7 +78,8 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 			update(update: ViewUpdate): void {
 				if (!this.shown) return;
 				const typed = !this.running && update.transactions.some((tr) => tr.isUserEvent("input") || tr.isUserEvent("delete"));
-				if (typed || update.state.selection.main.empty) {
+				const cursorMoved = this.summoned && !this.running && !update.startState.selection.eq(update.state.selection);
+				if (typed || cursorMoved || (update.state.selection.main.empty && !this.summoned)) {
 					this.hide();
 					return;
 				}
@@ -65,6 +93,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 			}
 
 			destroy(): void {
+				this.hide();
 				this.doc.removeEventListener("mouseup", this.onMouseUp, true);
 				this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
 				this.doc.defaultView?.removeEventListener("resize", this.onScroll);
@@ -72,9 +101,9 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 				this.el.remove();
 			}
 
-			onMouseDown(): void {
-				// 끄는 동안은 띄우지 않는다. 놓을 때(onMouseUp) 다시 본다.
-				this.pointerDown = true;
+			onMouseDown(evt: MouseEvent): void {
+				// 끄는 동안은 띄우지 않는다. 놓을 때(onMouseUp) 다시 본다. 우클릭은 onContextMenu가 맡는다.
+				this.pointerDown = evt.button !== 2;
 				this.hide();
 			}
 
@@ -85,6 +114,64 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 				evt.preventDefault();
 				evt.stopPropagation();
 				return true;
+			}
+
+			// Obsidian 메뉴는 그대로 뜨게 두고 툴바만 같이 띄운다.
+			onContextMenu(evt: MouseEvent): void {
+				const spot: Box = { left: evt.clientX, top: evt.clientY, right: evt.clientX, bottom: evt.clientY };
+				const pos = this.view.posAtCoords({ x: evt.clientX, y: evt.clientY }, false);
+				this.summon({ line: this.toTop(this.view.coordsAtPos(pos) ?? spot), menu: this.toTop(spot) });
+				if (this.shown) this.waitForMenu();
+			}
+
+			// 고른 글이 없어도 커서 자리에 띄운다. 드래그로 뜬 것과 달리 바깥을 누르면 닫는다.
+			summon(menuSpot: { line: Box; menu: Box } | null = null): void {
+				this.hide();
+				this.summoned = this.view.state.selection.main.empty;
+				this.menuSpot = menuSpot;
+				this.show();
+				if (this.shown) this.listenOutside();
+			}
+
+			// 메뉴 크기를 알아야 겹치지 않게 놓을 수 있다.
+			private waitForMenu(): void {
+				const body = topDocument(this.view).body;
+				const observer = new MutationObserver(() => {
+					const menu = body.querySelector<HTMLElement>(`:scope > ${CONTEXT_MENU_SELECTOR}`);
+					if (!menu) return;
+					observer.disconnect();
+					this.menuEl = menu;
+					this.reposition();
+				});
+				observer.observe(body, { childList: true });
+				this.menuObserver = observer;
+				window.setTimeout(() => observer.disconnect(), CONTEXT_MENU_WAIT_MS);
+			}
+
+			private listenOutside(): void {
+				// 캔버스 카드 편집기는 iframe 안이라 안쪽과 바깥쪽 창을 모두 듣는다.
+				const docs = [...new Set([topDocument(this.view), this.view.dom.ownerDocument])];
+				const onPointerDown = (evt: PointerEvent) => {
+					const target = evt.target as HTMLElement;
+					if (this.el.contains(target)) return;
+					// 색 목록과 묶음 메뉴는 툴바의 일부다. 우클릭 메뉴에서 고르면 툴바는 할 일이 끝났다.
+					if (target.closest?.(".menu") && !this.menuEl?.isConnected) return;
+					this.hide();
+				};
+				// 우클릭 메뉴가 Esc를 가져가면 편집기까지 오지 않아서 창 단계에서 받는다.
+				const onKeyDown = (evt: KeyboardEvent) => {
+					if (evt.key === "Escape" && this.menuEl?.isConnected) this.hide();
+				};
+				for (const doc of docs) {
+					doc.addEventListener("pointerdown", onPointerDown, true);
+					doc.defaultView?.addEventListener("keydown", onKeyDown, true);
+				}
+				this.stopListening = () => {
+					for (const doc of docs) {
+						doc.removeEventListener("pointerdown", onPointerDown, true);
+						doc.defaultView?.removeEventListener("keydown", onKeyDown, true);
+					}
+				};
 			}
 
 			onKeyUp(evt: KeyboardEvent): void {
@@ -98,6 +185,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 			};
 
 			private onScroll = (): void => {
+				this.menuSpot = null;
 				if (this.shown) this.reposition();
 			};
 
@@ -116,15 +204,32 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 			private run(commandId: string): void {
 				this.running = true;
 				try {
+					if (this.summoned && usesWord(commandId)) this.selectWord();
 					runCommand(plugin.app, commandId);
 				} finally {
 					this.running = false;
 				}
 			}
 
+			// 미리 골라 두면 이어서 치는 글자나 붙여넣기가 단어를 지우므로, 도구를 누른 때에 고른다.
+			private selectWord(): void {
+				const word = this.wordAtCursor();
+				if (!word) return;
+				this.view.dispatch({ selection: { anchor: word.from, head: word.to } });
+				// 이제 고른 글이 있으니 드래그로 뜬 툴바와 똑같이 다룬다.
+				this.summoned = false;
+			}
+
+			private wordAtCursor(): { from: number; to: number } | null {
+				const { state } = this.view;
+				const line = state.doc.lineAt(state.selection.main.head);
+				const word = wordAt(line.text, state.selection.main.head - line.from);
+				return word && { from: line.from + word.from, to: line.from + word.to };
+			}
+
 			private show(): void {
 				const hasTools = plugin.settings.toolbars.drag.length > 0;
-				if (!hasTools || this.view.state.selection.main.empty) {
+				if (!hasTools || (this.view.state.selection.main.empty && !this.summoned)) {
 					this.hide();
 					return;
 				}
@@ -134,6 +239,12 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 
 			private hide(): void {
 				this.shown = false;
+				this.summoned = false;
+				this.menuSpot = null;
+				this.menuEl = null;
+				this.menuObserver?.disconnect();
+				this.stopListening?.();
+				this.stopListening = null;
 				this.el.addClass(HIDDEN_CLASS);
 			}
 
@@ -150,18 +261,32 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 				this.view.requestMeasure({
 					key: this,
 					read: (view) => {
-						const { from, to } = view.state.selection.main;
+						const doc = topDocument(view);
+						if (this.el.ownerDocument !== doc) doc.body.appendChild(this.el);
+						const size = { width: this.el.offsetWidth, height: this.el.offsetHeight };
+						const claudian = this.doc.querySelector<HTMLElement>(CLAUDIAN_BAR_SELECTOR);
+						const aboveReserve = claudian ? claudian.offsetHeight : 0;
+						const windowBox: Box = { left: 0, top: 0, right: doc.documentElement.clientWidth, bottom: doc.documentElement.clientHeight };
+
+						if (this.menuSpot) {
+							if (this.menuEl?.isConnected) this.menuSpot.menu = toBox(this.menuEl.getBoundingClientRect());
+							return { visible: true as const, flipped: false, ...placeWithMenu({ ...this.menuSpot, bounds: windowBox, ...size, aboveReserve }) };
+						}
+
+						const { from, to } = (this.summoned && this.wordAtCursor()) || view.state.selection.main;
 						const start = view.coordsAtPos(from, 1);
 						const end = view.coordsAtPos(to, -1);
 						if (!start || !end) return null;
-						const claudian = this.doc.querySelector<HTMLElement>(CLAUDIAN_BAR_SELECTOR);
+						const editorBox = toBox(view.scrollDOM.getBoundingClientRect());
+						const inFrame = view.dom.ownerDocument !== doc;
+						// 카드는 툴바보다 좁을 수 있어서 카드 밖으로 나가도 둔다. 대신 카드 안에서 밀려난 글은 여기서 거른다.
+						if (inFrame && (end.bottom < editorBox.top || start.top > editorBox.bottom)) return null;
 						return placeDragToolbar({
-							start,
-							end,
-							bounds: toBox(view.scrollDOM.getBoundingClientRect()),
-							width: this.el.offsetWidth,
-							height: this.el.offsetHeight,
-							aboveReserve: claudian ? claudian.offsetHeight : 0,
+							start: this.toTop(start),
+							end: this.toTop(end),
+							bounds: inFrame ? windowBox : editorBox,
+							...size,
+							aboveReserve,
 						});
 					},
 					write: (placement) => {
@@ -176,11 +301,21 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin): Extension {
 					},
 				});
 			}
+
+			// 편집기 안 좌표 → 툴바가 놓이는 바깥 창 좌표. 캔버스 카드에서만 달라진다.
+			private toTop(box: Box): Box {
+				const a = toTopCoords(this.view, box.left, box.top);
+				const b = toTopCoords(this.view, box.right, box.bottom);
+				return { left: a.x, top: a.y, right: b.x, bottom: b.y };
+			}
 		},
 		{
 			eventHandlers: {
-				mousedown() {
-					this.onMouseDown();
+				mousedown(evt) {
+					this.onMouseDown(evt);
+				},
+				contextmenu(evt) {
+					this.onContextMenu(evt);
 				},
 				keydown(evt) {
 					return this.onKeyDown(evt);

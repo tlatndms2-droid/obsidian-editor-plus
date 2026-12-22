@@ -149,14 +149,14 @@ class ColorMenu {
 }
 
 // 편집기가 iframe(캔버스 카드) 안에 있으면 가장 바깥 문서.
-function topDocument(view: EditorView): Document {
+export function topDocument(view: EditorView): Document {
 	let win: Window | null = view.dom.ownerDocument.defaultView;
 	while (win?.frameElement) win = win.frameElement.ownerDocument.defaultView;
 	return win?.document ?? view.dom.ownerDocument;
 }
 
 // 편집기 안 좌표 → 바깥 창 좌표 (iframe 위치·확대/축소 보정). easy-markdown 0.3.0과 같은 계산.
-function toTopCoords(view: EditorView, x: number, y: number): { x: number; y: number } {
+export function toTopCoords(view: EditorView, x: number, y: number): { x: number; y: number } {
 	let win: Window | null = view.dom.ownerDocument.defaultView;
 	while (win?.frameElement) {
 		const frame = win.frameElement as HTMLElement;

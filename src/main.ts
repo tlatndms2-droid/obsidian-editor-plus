@@ -9,7 +9,7 @@ import { registerAlign } from "./tools/align";
 import { registerListCycle } from "./tools/listCycle";
 import { registerNumberStyle } from "./tools/numberStyle";
 import { TopToolbars } from "./toolbar/TopToolbar";
-import { dragToolbarExtension } from "./toolbar/DragToolbar";
+import { registerDragToolbar } from "./toolbar/DragToolbar";
 import { applyEasyMarkdownLook, clearEasyMarkdownLook, registerEasyMarkdown } from "./easy/easyMarkdown";
 import { refreshLivePreview } from "./easy/live";
 
@@ -61,7 +61,7 @@ export default class EditorPlusPlugin extends Plugin {
 		registerAlign(this);
 		registerNumberStyle(this);
 		registerListCycle(this);
-		this.registerEditorExtension(dragToolbarExtension(this));
+		registerDragToolbar(this);
 
 		new TopToolbars(this).load();
 	}
