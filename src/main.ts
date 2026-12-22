@@ -1,5 +1,5 @@
 import { MarkdownView, Notice, Plugin } from "obsidian";
-import { createDefaultSettings, createSaveRequester, mergeWithDefaults, Settings, ToolItem } from "./settings/data";
+import { createDefaultSettings, createSaveRequester, mergeWithDefaults, SavedIcon, Settings, ToolItem } from "./settings/data";
 import { EditorPlusSettingTab, SettingTabId } from "./settings/SettingTab";
 import { ColorTools } from "./tools/color";
 import { applyViewVars, clearViewVars } from "./view/cssVars";
@@ -12,6 +12,7 @@ import { TopToolbars } from "./toolbar/TopToolbar";
 import { registerDragToolbar } from "./toolbar/DragToolbar";
 import { applyEasyMarkdownLook, clearEasyMarkdownLook, registerEasyMarkdown } from "./easy/easyMarkdown";
 import { refreshLivePreview } from "./easy/live";
+import { registerIcons, unregisterIcons } from "./icons/myIcons";
 
 export type ToolbarListener = (toolbarId: ToolbarId, flashIndex?: number) => void;
 
@@ -34,6 +35,8 @@ export default class EditorPlusPlugin extends Plugin {
 	async onload(): Promise<void> {
 		await this.loadSettings();
 		this.requestSave = createSaveRequester(() => this.saveSettings());
+		// 툴바는 그릴 때 아이콘을 읽으므로 그보다 먼저 등록한다.
+		registerIcons(this.settings.icons);
 
 		this.addViewDocument(document);
 		this.registerEvent(this.app.workspace.on("window-open", (_win, win) => this.addViewDocument(win.document)));
@@ -68,6 +71,7 @@ export default class EditorPlusPlugin extends Plugin {
 
 	onunload(): void {
 		this.colorTools.unload();
+		unregisterIcons(this.settings.icons);
 		for (const doc of this.viewDocuments) {
 			clearViewVars(doc.body);
 			this.colorTools.clearBarColors(doc.body);
@@ -124,6 +128,14 @@ export default class EditorPlusPlugin extends Plugin {
 		const list = this.settings.toolbars[toolbarId];
 		list.push(item);
 		this.toolbarsChanged(toolbarId, list.length - 1);
+	}
+
+	// 온라인에서 고른 아이콘을 저장하고, 다시 켜지 않아도 쓸 수 있게 바로 등록한다.
+	receiveIcon(icon: SavedIcon): void {
+		if (this.settings.icons.some((saved) => saved.id === icon.id)) return;
+		this.settings.icons.push(icon);
+		registerIcons([icon]);
+		this.requestSave();
 	}
 
 	async loadSettings(): Promise<void> {

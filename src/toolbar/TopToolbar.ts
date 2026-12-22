@@ -210,7 +210,7 @@ class TopToolbar {
 
 	private editItem(item: Exclude<ToolItem, { type: "separator" }>): void {
 		const look = describeTool(this.plugin.app, item);
-		new IconModal(this.plugin.app, { title: "아이콘 · 이름", icon: look.icon, name: look.name, confirmText: "저장" }, (choice) => {
+		new IconModal(this.plugin, { title: "아이콘 · 이름", icon: look.icon, name: look.name, confirmText: "저장" }, (choice) => {
 			item.icon = choice.icon;
 			item.name = choice.name;
 			this.plugin.toolbarsChanged("top");

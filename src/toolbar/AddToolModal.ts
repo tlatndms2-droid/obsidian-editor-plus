@@ -185,7 +185,7 @@ export class AddToolModal extends Modal {
 			return;
 		}
 		new IconModal(
-			this.app,
+			this.plugin,
 			{ title: "아이콘 · 이름", subtitle: `${command.name} 넣기`, name: command.name, confirmText: "넣기" },
 			(choice) => this.add(command.id, choice.icon, choice.name),
 		).open();

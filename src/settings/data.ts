@@ -1,5 +1,6 @@
 import { debounce } from "obsidian";
 import type { FeatureId } from "../easy/features";
+import type { SvgIcon } from "../icons/svgIcon";
 import { createDefaultToolbars } from "../toolbar/model";
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -48,6 +49,11 @@ export interface EasyMarkdownSettings {
 
 export const DEFAULT_PROGRESS_COLOR = "#fa9898";
 
+// 온라인에서 받은 아이콘. 그림까지 저장해 인터넷 없이도 보인다.
+export interface SavedIcon extends SvgIcon {
+	id: string;
+}
+
 export interface Settings {
 	view: ViewSettings;
 	toolbars: { top: ToolItem[]; drag: ToolItem[] };
@@ -55,6 +61,7 @@ export interface Settings {
 	// 툴바에서 고른 마지막 색 = Easy Markdown 기본색 (글자색·하이라이트·밑줄마다 따로)
 	lastColor: { fg: string; hl: string; ul: string };
 	easyMarkdown: EasyMarkdownSettings;
+	icons: SavedIcon[];
 }
 
 // UI 디자인 문서 07쪽의 기본 6색.
@@ -85,6 +92,7 @@ export function createDefaultSettings(): Settings {
 			progressColor: DEFAULT_PROGRESS_COLOR,
 			progressNumber: true,
 		},
+		icons: [],
 	};
 }
 

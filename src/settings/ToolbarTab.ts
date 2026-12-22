@@ -116,7 +116,7 @@ function renderRow(
 	if (item.type !== "separator") {
 		addRowButton(row, "pencil", "아이콘과 이름 고치기", () => {
 			new IconModal(
-				plugin.app,
+				plugin,
 				{ title: "아이콘 · 이름", icon: look.icon, name: look.name, confirmText: "저장" },
 				(choice) => {
 					item.icon = choice.icon;
@@ -176,7 +176,7 @@ function renderBottomButtons(
 		changed(list.length - 1);
 	});
 	add("folder-plus", "묶음 만들기", () => {
-		new IconModal(plugin.app, { title: "묶음 만들기", icon: "folder", name: "새 묶음", confirmText: "만들기" }, (choice) => {
+		new IconModal(plugin, { title: "묶음 만들기", icon: "folder", name: "새 묶음", confirmText: "만들기" }, (choice) => {
 			const group: GroupTool = { type: "group", icon: choice.icon, name: choice.name, items: [] };
 			list.push(group);
 			state.expanded.add(group);
