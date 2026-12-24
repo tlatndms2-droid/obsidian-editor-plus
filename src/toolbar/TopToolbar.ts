@@ -1,5 +1,6 @@
-import { EditorView } from "@codemirror/view";
-import { MarkdownView, Menu, setIcon, setTooltip } from "obsidian";
+import { EditorView, ViewPlugin } from "@codemirror/view";
+import { Editor, ItemView, MarkdownView, Menu, setIcon, setTooltip } from "obsidian";
+import { frameInTop } from "../easy/input";
 import type EditorPlusPlugin from "../main";
 import type { ToolItem } from "../settings/data";
 import { AddToolModal } from "./AddToolModal";
@@ -11,9 +12,10 @@ import { describeTool, renderToolbar } from "./render";
 const TOOLTIP_DELAY_MS = 500;
 const HIDDEN_CLASS = "ep-overflow-hidden";
 
-// 열린 Markdown 탭마다 위 고정 툴바를 하나씩 붙이고 뗀다 (UI 문서 08쪽).
+// 열린 Markdown 탭과 캔버스 탭마다 위 고정 툴바를 하나씩 붙이고 뗀다 (UI 문서 08쪽).
 export class TopToolbars {
-	private bars = new Map<MarkdownView, TopToolbar>();
+	private bars = new Map<ItemView, TopToolbar>();
+	private canvasRefresh: number | null = null;
 
 	constructor(private plugin: EditorPlusPlugin) {}
 
@@ -36,14 +38,38 @@ export class TopToolbars {
 				if (update.selectionSet || update.docChanged) this.barOf(update.view)?.updateActive();
 			}),
 		);
+		plugin.registerEditorExtension(this.canvasWatcher());
 		plugin.register(() => this.detachAll());
 	}
 
+	// 캔버스에는 카드 편집을 시작하고 끝낼 때 오는 이벤트가 없다. 카드 편집기가 생기고 없어지고 초점이 바뀌는 것으로 안다.
+	private canvasWatcher() {
+		const refresh = () => this.refreshCanvasSoon();
+		return ViewPlugin.define(() => {
+			refresh();
+			return {
+				update: (update) => {
+					if (update.focusChanged || update.selectionSet || update.docChanged) refresh();
+				},
+				destroy: refresh,
+			};
+		});
+	}
+
+	// Obsidian이 활성 편집기를 바꾼 뒤에 보려고 한 박자 늦춘다.
+	private refreshCanvasSoon(): void {
+		if (this.canvasRefresh !== null) return;
+		this.canvasRefresh = window.setTimeout(() => {
+			this.canvasRefresh = null;
+			for (const [view, bar] of this.bars) if (isCanvas(view)) bar.updateActive();
+		}, 0);
+	}
+
 	private sync(): void {
-		const views = new Set<MarkdownView>();
+		const views = new Set<ItemView>();
 		const enabled = this.plugin.settings.toolbarEnabled.top;
 		this.plugin.app.workspace.iterateAllLeaves((leaf) => {
-			if (enabled && leaf.view instanceof MarkdownView) views.add(leaf.view);
+			if (enabled && leaf.view instanceof ItemView && hasTopToolbar(leaf.view)) views.add(leaf.view);
 		});
 		for (const [view, bar] of this.bars) {
 			if (!views.has(view)) {
@@ -57,19 +83,29 @@ export class TopToolbars {
 	}
 
 	private barOf(editorView: EditorView): TopToolbar | undefined {
-		for (const [view, bar] of this.bars) if (editorOf(view) === editorView) return bar;
+		for (const [view, bar] of this.bars) if (view instanceof MarkdownView && cmOf(view.editor) === editorView) return bar;
 		return undefined;
 	}
 
 	private detachAll(): void {
+		if (this.canvasRefresh !== null) window.clearTimeout(this.canvasRefresh);
 		for (const bar of this.bars.values()) bar.detach();
 		this.bars.clear();
 	}
 }
 
-// view.editor.cm은 공개 API가 아니다. CM6 편집기를 꺼내는 곳을 여기 한 곳에 둔다.
-function editorOf(view: MarkdownView): EditorView | undefined {
-	return (view.editor as unknown as { cm?: EditorView }).cm;
+// editor.cm은 공개 API가 아니다. CM6 편집기를 꺼내는 곳을 여기 한 곳에 둔다.
+function cmOf(editor: Editor): EditorView | undefined {
+	return (editor as unknown as { cm?: EditorView }).cm;
+}
+
+function isCanvas(view: ItemView): boolean {
+	return view.getViewType() === "canvas";
+}
+
+// 아직 안 불러온 탭(deferred)은 캔버스라고 답해도 내용이 없다. 불러오면 layout-change가 다시 온다.
+function hasTopToolbar(view: ItemView): boolean {
+	return view instanceof MarkdownView || (isCanvas(view) && !view.leaf.isDeferred);
 }
 
 class TopToolbar {
@@ -81,7 +117,7 @@ class TopToolbar {
 	// 넘쳐서 ⋯ 안으로 들어간 맨 위 목록 번호
 	private hiddenIndexes: number[] = [];
 
-	constructor(private plugin: EditorPlusPlugin, private view: MarkdownView) {
+	constructor(private plugin: EditorPlusPlugin, private view: ItemView) {
 		this.el = createDiv({ cls: "ep-top-toolbar" });
 		view.containerEl.insertBefore(this.el, view.contentEl);
 		// 버튼을 눌러도 편집기의 커서·선택이 그대로 남게 초점을 뺏지 않는다.
@@ -102,6 +138,18 @@ class TopToolbar {
 		return this.plugin.settings.toolbars.top;
 	}
 
+	// 이 툴바가 글을 고칠 편집기. 캔버스에서는 지금 편집 중인 카드의 것이고, 없으면 null.
+	private get editor(): Editor | null {
+		if (this.view instanceof MarkdownView) return this.view.editor;
+		const editor = this.plugin.app.workspace.activeEditor?.editor;
+		const cm = editor && cmOf(editor);
+		return editor && cm && this.view.contentEl.contains(frameInTop(cm)) ? editor : null;
+	}
+
+	private get cm(): EditorView | undefined {
+		return this.editor ? cmOf(this.editor) : undefined;
+	}
+
 	render(flashIndex?: number): void {
 		renderToolbar(this.itemsEl, this.plugin.app, this.items, { onRun: (item) => this.run(item), flashIndex });
 		// renderToolbar는 항목 하나에 요소 하나를 그리므로 자식 번호가 곧 목록 번호다.
@@ -113,9 +161,9 @@ class TopToolbar {
 	}
 
 	updateActive(): void {
-		const editor = editorOf(this.view);
-		if (!editor) return;
-		const tokens = activeTokensAt(editor.state);
+		const cm = this.cm;
+		this.itemsEl.toggleClass("is-idle", !cm);
+		const tokens = cm ? activeTokensAt(cm.state) : new Set<string>();
 		this.items.forEach((item, index) => {
 			const active = item.type === "command" && isCommandActive(item.commandId, tokens);
 			this.itemsEl.children[index]?.toggleClass("is-active", active);
@@ -128,10 +176,12 @@ class TopToolbar {
 	}
 
 	private run(item: CommandTool): void {
-		// 명령은 활성 탭의 편집기에 적용되므로, 누른 툴바의 탭을 먼저 활성으로 만든다.
-		this.plugin.app.workspace.setActiveLeaf(this.view.leaf, { focus: false });
+		const editor = this.editor;
+		if (!editor) return;
+		// 명령은 활성 탭의 편집기에 적용되므로, 누른 툴바의 탭을 먼저 활성으로 만든다. 편집 중인 카드는 이미 활성이다.
+		if (this.view instanceof MarkdownView) this.plugin.app.workspace.setActiveLeaf(this.view.leaf, { focus: false });
 		runCommand(this.plugin.app, item.commandId);
-		this.view.editor.focus();
+		editor.focus();
 		this.updateActive();
 	}
 
@@ -167,7 +217,7 @@ class TopToolbar {
 			if (!item || item.type === "separator") continue;
 			const look = describeTool(this.plugin.app, item);
 			menu.addItem((m) => {
-				m.setIcon(look.icon).setTitle(look.name);
+				m.setIcon(look.icon).setTitle(look.name).setDisabled(!this.editor);
 				if (item.type === "command") m.setChecked(this.isActive(item)).onClick(() => this.run(item));
 				else m.onClick(() => this.showGroupMenu(item, evt));
 			});
@@ -178,8 +228,8 @@ class TopToolbar {
 	}
 
 	private isActive(item: CommandTool): boolean {
-		const editor = editorOf(this.view);
-		return !!editor && isCommandActive(item.commandId, activeTokensAt(editor.state));
+		const cm = this.cm;
+		return !!cm && isCommandActive(item.commandId, activeTokensAt(cm.state));
 	}
 
 	private showGroupMenu(group: GroupTool, evt: MouseEvent): void {
