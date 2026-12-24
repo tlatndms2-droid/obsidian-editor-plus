@@ -1,4 +1,4 @@
-import { Notice, setIcon } from "obsidian";
+import { Notice, setIcon, Setting } from "obsidian";
 import type EditorPlusPlugin from "../main";
 import type { ToolItem } from "../settings/data";
 import { AddToolModal } from "../toolbar/AddToolModal";
@@ -43,6 +43,17 @@ export function renderToolbarTab(
 	const changed = (flash?: number) => plugin.toolbarsChanged(state.toolbar, flash);
 
 	renderPicker(container.createDiv({ cls: "ep-seg" }), state, rerender);
+
+	new Setting(container)
+		.setClass("ep-toolbar-enabled")
+		.setName(`${TOOLBAR_LABELS[state.toolbar]} 사용`)
+		.setDesc("꺼도 아래 도구 구성은 그대로 남아요.")
+		.addToggle((toggle) =>
+			toggle.setValue(plugin.settings.toolbarEnabled[state.toolbar]).onChange((on) => {
+				plugin.settings.toolbarEnabled[state.toolbar] = on;
+				changed();
+			}),
+		);
 
 	const now = container.createDiv({ cls: "ep-now" });
 	now.createSpan({ cls: "ep-now-label", text: "지금 모습" });

@@ -28,6 +28,10 @@ export function registerDragToolbar(plugin: EditorPlusPlugin): void {
 		name: "커서 자리에 툴바 열기",
 		hotkeys: [{ modifiers: ["Mod", "Shift"], key: "E" }],
 		editorCallback: (editor: Editor) => {
+			if (!plugin.settings.toolbarEnabled.drag) {
+				new Notice("드래그 툴바가 꺼져 있어요. 설정 › editor-plus › 툴바에서 켤 수 있어요.");
+				return;
+			}
 			if (plugin.settings.toolbars.drag.length === 0) {
 				new Notice("드래그 툴바에 도구가 없어요. 설정 › editor-plus › 툴바에서 넣어 주세요.");
 				return;
@@ -241,8 +245,8 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 			}
 
 			private show(): void {
-				const hasTools = plugin.settings.toolbars.drag.length > 0;
-				if (!hasTools || (this.view.state.selection.main.empty && !this.summoned)) {
+				const usable = plugin.settings.toolbarEnabled.drag && plugin.settings.toolbars.drag.length > 0;
+				if (!usable || (this.view.state.selection.main.empty && !this.summoned)) {
 					this.hide();
 					return;
 				}

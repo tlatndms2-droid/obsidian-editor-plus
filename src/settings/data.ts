@@ -57,6 +57,8 @@ export interface SavedIcon extends SvgIcon {
 export interface Settings {
 	view: ViewSettings;
 	toolbars: { top: ToolItem[]; drag: ToolItem[] };
+	// 꺼도 위의 도구 구성은 남는다.
+	toolbarEnabled: { top: boolean; drag: boolean };
 	colors: ColorEntry[];
 	// 툴바에서 고른 마지막 색 = Easy Markdown 기본색 (글자색·하이라이트·밑줄마다 따로)
 	lastColor: { fg: string; hl: string; ul: string };
@@ -81,6 +83,7 @@ export function createDefaultSettings(): Settings {
 			previewText: "다음 주 일정을 먼저 정리하고, **마감일**은 ==따로 표시==한다.",
 		},
 		toolbars: createDefaultToolbars(),
+		toolbarEnabled: { top: true, drag: true },
 		colors: DEFAULT_COLORS.map((c) => ({ ...c })),
 		lastColor: { fg: "red", hl: "yellow", ul: "blue" },
 		easyMarkdown: {

@@ -335,6 +335,11 @@ body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
 
 /* ───── 툴바 탭 (UI 문서 05쪽) ───── */
 
+.ep-toolbar-enabled.setting-item {
+	padding: 10px 0;
+	border: none;
+}
+
 .ep-seg {
 	display: inline-flex;
 	gap: 2px;

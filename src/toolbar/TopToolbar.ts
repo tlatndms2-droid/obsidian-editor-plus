@@ -25,7 +25,9 @@ export class TopToolbars {
 		plugin.registerEvent(plugin.app.workspace.on("active-leaf-change", () => this.sync()));
 		plugin.register(
 			plugin.onToolbarsChange((toolbarId, flashIndex) => {
-				if (toolbarId === "top") for (const bar of this.bars.values()) bar.render(flashIndex);
+				if (toolbarId !== "top") return;
+				this.sync();
+				for (const bar of this.bars.values()) bar.render(flashIndex);
 			}),
 		);
 		// 커서가 움직이거나 글이 바뀌면 그 편집기 툴바의 켜짐 상태만 다시 본다.
@@ -39,8 +41,9 @@ export class TopToolbars {
 
 	private sync(): void {
 		const views = new Set<MarkdownView>();
+		const enabled = this.plugin.settings.toolbarEnabled.top;
 		this.plugin.app.workspace.iterateAllLeaves((leaf) => {
-			if (leaf.view instanceof MarkdownView) views.add(leaf.view);
+			if (enabled && leaf.view instanceof MarkdownView) views.add(leaf.view);
 		});
 		for (const [view, bar] of this.bars) {
 			if (!views.has(view)) {
