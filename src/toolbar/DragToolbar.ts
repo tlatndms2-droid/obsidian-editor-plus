@@ -1,12 +1,13 @@
 import { Extension, Prec } from "@codemirror/state";
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { Editor, Notice, setIcon, setTooltip } from "obsidian";
-import { topDocument, toTopCoords } from "../easy/input";
+import { frameInTop, topDocument, toTopCoords } from "../easy/input";
 import type EditorPlusPlugin from "../main";
 import { AddToolModal } from "./AddToolModal";
 import { runCommand } from "./commands";
 import { Box, placeDragToolbar, placeWithMenu } from "./dragPlacement";
 import { renderToolbar } from "./render";
+import { layerOf } from "./layer";
 import { usesWord, wordAt } from "./wordTarget";
 
 // Claudian 질문 칸. 선택 위에 뜨는 position:fixed 요소다.
@@ -27,6 +28,10 @@ export function registerDragToolbar(plugin: EditorPlusPlugin): void {
 		name: "커서 자리에 툴바 열기",
 		hotkeys: [{ modifiers: ["Mod", "Shift"], key: "E" }],
 		editorCallback: (editor: Editor) => {
+			if (!plugin.settings.toolbarEnabled.drag) {
+				new Notice("드래그 툴바가 꺼져 있어요. 설정 › editor-plus › 툴바에서 켤 수 있어요.");
+				return;
+			}
 			if (plugin.settings.toolbars.drag.length === 0) {
 				new Notice("드래그 툴바에 도구가 없어요. 설정 › editor-plus › 툴바에서 넣어 주세요.");
 				return;
@@ -240,8 +245,8 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 			}
 
 			private show(): void {
-				const hasTools = plugin.settings.toolbars.drag.length > 0;
-				if (!hasTools || (this.view.state.selection.main.empty && !this.summoned)) {
+				const usable = plugin.settings.toolbarEnabled.drag && plugin.settings.toolbars.drag.length > 0;
+				if (!usable || (this.view.state.selection.main.empty && !this.summoned)) {
 					this.hide();
 					return;
 				}
@@ -294,6 +299,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 					read: (view) => {
 						const doc = topDocument(view);
 						if (this.el.ownerDocument !== doc) doc.body.appendChild(this.el);
+						const layer = layerOf(frameInTop(view));
 						const size = { width: this.el.offsetWidth, height: this.el.offsetHeight };
 						const claudian = this.doc.querySelector<HTMLElement>(CLAUDIAN_BAR_SELECTOR);
 						const aboveReserve = claudian ? claudian.offsetHeight : 0;
@@ -301,7 +307,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 
 						if (this.menuSpot) {
 							if (this.menuEl?.isConnected) this.menuSpot.menu = toBox(this.menuEl.getBoundingClientRect());
-							return { visible: true as const, flipped: false, ...placeWithMenu({ ...this.menuSpot, bounds: windowBox, ...size, aboveReserve }) };
+							return { visible: true as const, layer, flipped: false, ...placeWithMenu({ ...this.menuSpot, bounds: windowBox, ...size, aboveReserve }) };
 						}
 
 						const { from, to } = (this.summoned && this.wordAtCursor()) || view.state.selection.main;
@@ -312,19 +318,21 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 						const inFrame = view.dom.ownerDocument !== doc;
 						// 카드는 툴바보다 좁을 수 있어서 카드 밖으로 나가도 둔다. 대신 카드 안에서 밀려난 글은 여기서 거른다.
 						if (inFrame && (end.bottom < editorBox.top || start.top > editorBox.bottom)) return null;
-						return placeDragToolbar({
+						const placement = placeDragToolbar({
 							start: this.toTop(start),
 							end: this.toTop(end),
 							bounds: inFrame ? windowBox : editorBox,
 							...size,
 							aboveReserve,
 						});
+						return { ...placement, layer };
 					},
 					write: (placement) => {
 						if (!this.shown || !placement || !placement.visible) {
 							this.el.addClass(HIDDEN_CLASS);
 							return;
 						}
+						this.el.style.setProperty("--ep-editor-layer", String(placement.layer));
 						this.el.style.left = `${Math.round(placement.left)}px`;
 						this.el.style.top = `${Math.round(placement.top)}px`;
 						this.el.toggleClass("is-flipped", placement.flipped);

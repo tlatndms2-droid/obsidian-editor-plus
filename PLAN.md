@@ -228,6 +228,13 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 
 - **완료 기준**: 두 방법으로 불러낸 툴바로 커서가 놓인 한글 단어를 칠하고, 온라인에서 받은 아이콘이 다시 켠 뒤에도 툴바에 보인다.
 
+### 13단계 · 모든 편집기의 드래그 툴바, 캔버스 고정 툴바 (12단계 뒤) — 완료, main (PR #11)
+정한 것(2026-12-24):
+- 드래그 툴바는 다른 플러그인 창(스티키 노트, UCT 텍스트 카드·컴포지션)을 포함해 글을 쓰는 모든 Obsidian 편집기에서 뜬다. 파일 이름 수정, 검색창, 노트 맨 위 제목에서는 뜨지 않는다.
+- 캔버스 탭에도 위 고정 툴바를 둔다. 구성과 스위치는 노트와 같이 쓰고, 편집 중인 카드가 없으면 버튼을 흐리게 한다.
+- 설정 › 툴바에서 위 고정 툴바와 드래그 툴바를 따로 켜고 끈다. 꺼도 도구 구성은 남는다.
+- 컴포지션 화면의 Esc는 UCT가 화면을 닫는 데 쓰므로 그대로 둔다.
+
 ## 5. 순서와 동시 진행
 
 ```
@@ -281,6 +288,7 @@ easy markdown 플러그인(실제 볼트 `.obsidian/plugins/easy-markdown`, 0.3.
 | 10 써 보고 고치기 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/9 |
 | 11 Easy Markdown 직접 등록 | 보류 | |
 | 12 커서 자리 툴바·온라인 아이콘 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/10 |
+| 13 모든 편집기 드래그 툴바·캔버스 고정 툴바 | 완료 | https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/11 |
 
 합치기: PR끼리 `src/main.ts`·`styles.css`가 겹쳐서, 다섯 브랜치를 충돌을 푼 상태로 합친 PR #6(https://github.com/tlatndms2-droid/obsidian-editor-plus/pull/6)으로 main에 합쳤다(#1~#5도 합쳐짐). #6에서 브러시가 켜진 동안 드래그 툴바가 뜨지 않게 연결했고, 실제 마우스·키 검수에서 나온 `a.` 목록 키, 목록 전환 하위 번호, 글자 목록 옮기기 번호를 고쳤다.
 
