@@ -343,6 +343,7 @@ body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
 .ep-toolbar-enabled.setting-item {
 	padding: 10px 0;
 	border: none;
+	background: none;
 }
 
 .ep-seg {
