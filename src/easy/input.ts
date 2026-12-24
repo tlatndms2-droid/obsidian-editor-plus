@@ -155,6 +155,17 @@ export function topDocument(view: EditorView): Document {
 	return win?.document ?? view.dom.ownerDocument;
 }
 
+// 가장 바깥 문서에서 이 편집기가 놓인 요소. 캔버스 카드면 그 카드의 iframe.
+export function frameInTop(view: EditorView): HTMLElement {
+	let el: HTMLElement = view.dom;
+	for (let frame = frameOf(el); frame; frame = frameOf(el)) el = frame;
+	return el;
+}
+
+function frameOf(el: HTMLElement): HTMLElement | null {
+	return (el.ownerDocument.defaultView?.frameElement as HTMLElement | null | undefined) ?? null;
+}
+
 // 편집기 안 좌표 → 바깥 창 좌표 (iframe 위치·확대/축소 보정). easy-markdown 0.3.0과 같은 계산.
 export function toTopCoords(view: EditorView, x: number, y: number): { x: number; y: number } {
 	let win: Window | null = view.dom.ownerDocument.defaultView;

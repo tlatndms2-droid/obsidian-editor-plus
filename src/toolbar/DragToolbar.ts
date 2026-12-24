@@ -1,12 +1,13 @@
 import { Extension, Prec } from "@codemirror/state";
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { Editor, Notice, setIcon, setTooltip } from "obsidian";
-import { topDocument, toTopCoords } from "../easy/input";
+import { frameInTop, topDocument, toTopCoords } from "../easy/input";
 import type EditorPlusPlugin from "../main";
 import { AddToolModal } from "./AddToolModal";
 import { runCommand } from "./commands";
 import { Box, placeDragToolbar, placeWithMenu } from "./dragPlacement";
 import { renderToolbar } from "./render";
+import { layerOf } from "./layer";
 import { usesWord, wordAt } from "./wordTarget";
 
 // Claudian 질문 칸. 선택 위에 뜨는 position:fixed 요소다.
@@ -294,6 +295,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 					read: (view) => {
 						const doc = topDocument(view);
 						if (this.el.ownerDocument !== doc) doc.body.appendChild(this.el);
+						const layer = layerOf(frameInTop(view));
 						const size = { width: this.el.offsetWidth, height: this.el.offsetHeight };
 						const claudian = this.doc.querySelector<HTMLElement>(CLAUDIAN_BAR_SELECTOR);
 						const aboveReserve = claudian ? claudian.offsetHeight : 0;
@@ -301,7 +303,7 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 
 						if (this.menuSpot) {
 							if (this.menuEl?.isConnected) this.menuSpot.menu = toBox(this.menuEl.getBoundingClientRect());
-							return { visible: true as const, flipped: false, ...placeWithMenu({ ...this.menuSpot, bounds: windowBox, ...size, aboveReserve }) };
+							return { visible: true as const, layer, flipped: false, ...placeWithMenu({ ...this.menuSpot, bounds: windowBox, ...size, aboveReserve }) };
 						}
 
 						const { from, to } = (this.summoned && this.wordAtCursor()) || view.state.selection.main;
@@ -312,19 +314,21 @@ function dragToolbarPlugin(plugin: EditorPlusPlugin) {
 						const inFrame = view.dom.ownerDocument !== doc;
 						// 카드는 툴바보다 좁을 수 있어서 카드 밖으로 나가도 둔다. 대신 카드 안에서 밀려난 글은 여기서 거른다.
 						if (inFrame && (end.bottom < editorBox.top || start.top > editorBox.bottom)) return null;
-						return placeDragToolbar({
+						const placement = placeDragToolbar({
 							start: this.toTop(start),
 							end: this.toTop(end),
 							bounds: inFrame ? windowBox : editorBox,
 							...size,
 							aboveReserve,
 						});
+						return { ...placement, layer };
 					},
 					write: (placement) => {
 						if (!this.shown || !placement || !placement.visible) {
 							this.el.addClass(HIDDEN_CLASS);
 							return;
 						}
+						this.el.style.setProperty("--ep-editor-layer", String(placement.layer));
 						this.el.style.left = `${Math.round(placement.left)}px`;
 						this.el.style.top = `${Math.round(placement.top)}px`;
 						this.el.toggleClass("is-flipped", placement.flipped);

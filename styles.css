@@ -842,7 +842,8 @@ body.ep-layout-bottom .markdown-preview-view .markdown-preview-sizer {
 
 .ep-drag-toolbar {
 	position: fixed;
-	z-index: var(--layer-popover);
+	/* 스티키 노트·UCT 창처럼 떠 있는 창 안의 편집기면 그 창 바로 위 */
+	z-index: max(var(--layer-popover), var(--ep-editor-layer, 0));
 	display: flex;
 	padding: 3px;
 	background: var(--background-primary);

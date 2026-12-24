@@ -29,7 +29,8 @@ export class ColorTools {
 				id: COMMAND_OF[kind].replace("editor-plus:", ""),
 				name: LABEL_OF[kind],
 				icon: ICON_OF[kind],
-				callback: () => this.press(kind),
+				// 편집기 명령이어야 UCT 컴포지션 화면이 막지 않는다(편집기용이 아닌 명령을 걸러 냄).
+				editorCallback: () => this.press(kind),
 			});
 		}
 		this.watchDocument(document);
